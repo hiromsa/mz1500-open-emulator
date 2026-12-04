@@ -1,0 +1,99 @@
+using Mz1500.Core.Io;
+
+namespace Mz1500.Core.Memory;
+
+/// <summary>
+/// MZ-1R12 32 KB battery-backed CMOS RAM expansion board:
+/// - Port F8h read: resets the 15-bit address counter and returns 00h when installed.
+/// - Port F8h write: latches the upper 7 bits (A14..A8) of the address counter.
+/// - Port F9h read: reads the byte at the current address and increments (mod 32 KB).
+/// - Port F9h write: latches the lower 8 bits (A7..A0) of the address counter.
+/// - Port FAh write: writes a byte at the current address and increments (mod 32 KB).
+/// </summary>
+public sealed class CmosRamBoard : IIoPortDevice
+{
+    public const int Capacity = 0x8000;
+    private const int AddressMask = Capacity - 1;
+
+    private readonly byte[] memory = new byte[Capacity];
+    private ushort addressCounter;
+
+    /// <summary>When false, ports F8h-FAh behave as unpopulated open bus (FFh).</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Direct access to the 32 KB CMOS SRAM contents.</summary>
+    public byte[] Memory => memory;
+
+    /// <summary>Current 15-bit auto-incrementing CMOS address counter.</summary>
+    public ushort AddressCounter => addressCounter;
+
+    /// <summary>Resets only the address counter (CMOS data persists across reset).</summary>
+    public void ResetAddress() => addressCounter = 0;
+
+    /// <summary>Clears all 32 KB of CMOS memory and resets the address counter.</summary>
+    public void Clear()
+    {
+        Array.Clear(memory, 0, memory.Length);
+        addressCounter = 0;
+    }
+
+    /// <summary>Loads an existing CMOS image into memory (padded/truncated to 32 KB).</summary>
+    public void LoadBytes(ReadOnlySpan<byte> data)
+    {
+        Array.Clear(memory, 0, memory.Length);
+        var count = Math.Min(data.Length, memory.Length);
+        data[..count].CopyTo(memory);
+        addressCounter = 0;
+    }
+
+    public bool HandlesPort(int address) => Enabled && address is 0xF8 or 0xF9 or 0xFA;
+
+    public byte ReadPort(int address)
+    {
+        if (!Enabled)
+        {
+            return 0xFF;
+        }
+
+        switch (address)
+        {
+            case 0xF8:
+                addressCounter = 0;
+                return 0x00;
+
+            case 0xF9:
+            {
+                var value = memory[addressCounter];
+                addressCounter = (ushort)((addressCounter + 1) & AddressMask);
+                return value;
+            }
+
+            default:
+                return 0xFF;
+        }
+    }
+
+    public void WritePort(int address, byte value)
+    {
+        if (!Enabled)
+        {
+            return;
+        }
+
+        switch (address)
+        {
+            case 0xF8:
+                addressCounter = (ushort)((addressCounter & 0x00FF) | ((value & 0x7F) << 8));
+                break;
+
+            case 0xF9:
+                addressCounter = (ushort)((addressCounter & 0x7F00) | value);
+                break;
+
+            case 0xFA:
+                memory[addressCounter] = value;
+                addressCounter = (ushort)((addressCounter + 1) & AddressMask);
+                break;
+        }
+    }
+}

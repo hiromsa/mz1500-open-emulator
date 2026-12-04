@@ -1,0 +1,271 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Mz1500.Core.Sound;
+using Mz1500.Core.Video;
+
+namespace Mz1500.Gui;
+
+/// <summary>
+/// Persistent application settings stored as JSON under the per-user
+/// application data directory. Currently keeps the ROM image directory chosen
+/// by the user so a released build finds the images again on later starts.
+/// </summary>
+public sealed class EmulatorSettings
+{
+    private static readonly JsonSerializerOptions serializerOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private readonly string filePath;
+
+    /// <summary>Directory holding IPL.ROM / FONT.ROM / EXT.ROM.</summary>
+    public string? RomDirectory { get; set; }
+
+    /// <summary>Application theme variant ("Dark", "Light", "Default").</summary>
+    public string ThemeVariant { get; set; } = "Dark";
+
+    /// <summary>Enables the MZ-1E30 YM2151 (OPM) FM sound expansion board.</summary>
+    public bool OpmEnabled { get; set; } = true;
+
+    /// <summary>True for 4.0 MHz reference clock, false for 3.58 MHz standard clock.</summary>
+    public bool OpmClockReference { get; set; } = true;
+
+    /// <summary>Enables the MZ-1E05 floppy disk interface (ports D8h-DFh). Disabled by default like a stock MZ-1500.</summary>
+    public bool FloppyInterfaceEnabled { get; set; }
+
+    /// <summary>Enables the MZ-1R12 32 KB CMOS RAM expansion board (ports F8h-FAh).</summary>
+    public bool CmosRamEnabled { get; set; } = true;
+
+    // --- screen style ---------------------------------------------------------
+
+    /// <summary>Screen aspect ratio mode (SquarePixels, Crt43, Free).</summary>
+    public ScreenAspectMode ScreenAspect { get; set; } = ScreenAspectMode.SquarePixels;
+
+    /// <summary>Snaps screen scaling to whole integer multiples.</summary>
+    public bool SnapToIntegerScale { get; set; }
+
+    /// <summary>Screen rendering style (none / smooth pixel / CRT look).</summary>
+    public ScreenFilterMode ScreenFilter { get; set; } = ScreenFilterMode.None;
+
+    /// <summary>Color palette profile applied on the display side.</summary>
+    public ColorProfileMode ColorProfile { get; set; } = ColorProfileMode.RawDigital;
+
+    // --- volume (linear gains, 1.0 = full level) ----------------------------
+
+    /// <summary>Master volume of the mixed audio output (0-1).</summary>
+    public double MasterVolume { get; set; } = 1.0;
+
+    /// <summary>Volume of the left DCSG chip (PSG 1, port F2h) (0-1).</summary>
+    public double Dcsg1Volume { get; set; } = 1.0;
+
+    /// <summary>Volume of the right DCSG chip (PSG 2, port F3h) (0-1).</summary>
+    public double Dcsg2Volume { get; set; } = 1.0;
+
+    /// <summary>Stereo pan of the left DCSG chip (0 = left ... 4 = right, 2 = center).</summary>
+    public int Dcsg1Pan { get; set; } = 2;
+
+    /// <summary>Stereo pan of the right DCSG chip (0 = left ... 4 = right, 2 = center).</summary>
+    public int Dcsg2Pan { get; set; } = 2;
+
+    /// <summary>Monitor switches of the 8 DCSG channels (index = chip * 4 + channel,
+    /// 0 = on, 1 = solo, 2 = mute), as configured in the sound monitor window.</summary>
+    public int[] DcsgSwitches { get; set; } = new int[8];
+
+    /// <summary>Volume of the BEEP (1 bit PCM speaker) (0-1).</summary>
+    public double BeepVolume { get; set; } = 1.0;
+
+    /// <summary>Volume of the YM2151 (OPM) board (0-1).</summary>
+    public double Ym2151Volume { get; set; } = 1.0;
+
+    // --- DCSG sound style (wavetable mode) and reverb ------------------------
+    // Both are opt-in; everything off keeps the stock MZ-1500 sound.
+
+    /// <summary>Replaces the DCSG tone generators with wavetable generators (modern sound).</summary>
+    public bool DcsgWavetableEnabled { get; set; }
+
+    /// <summary>Wave table used by the wavetable tone generators.</summary>
+    public DcsgWaveform DcsgWaveform { get; set; } = DcsgWaveform.RoundedSaw;
+
+    /// <summary>Master algorithmic reverb applied to all sound sources.</summary>
+    public bool ReverbEnabled { get; set; }
+
+    /// <summary>Wet level of the reverb (0-1, level of the reverberated tail).</summary>
+    public double ReverbWet { get; set; } = 0.35;
+
+    /// <summary>Room size of the reverb (0-1, scales the decay length).</summary>
+    public double ReverbRoomSize { get; set; } = 0.7;
+
+    /// <summary>Damping of the reverb (0-1, absorption of high frequencies).</summary>
+    public double ReverbDamping { get; set; } = 0.2;
+
+    // --- quick disk auto key --------------------------------------------------
+
+    /// <summary>Types the configured keys whenever a quick disk is inserted.</summary>
+    public bool QdAutoKeyEnabled { get; set; }
+
+    /// <summary>Text typed automatically (letters, digits and punctuation), up to 10 characters.</summary>
+    public string QdAutoKeyText { get; set; } = "q";
+
+    /// <summary>Also presses the space key after the text.</summary>
+    public bool QdAutoKeySpace { get; set; }
+
+    /// <summary>Also presses the enter key after the text.</summary>
+    public bool QdAutoKeyEnter { get; set; }
+
+    // --- tape (CMT) options ---------------------------------------------------
+
+    /// <summary>Types LOAD automatically when a tape is inserted.</summary>
+    public bool TapeAutoKeyEnabled { get; set; } = true;
+
+    /// <summary>Fast turbo loading (bypass real-time audio playback).</summary>
+    public bool TapeFastLoad { get; set; }
+
+    /// <summary>When true, dropping or passing a .mzt file mounts it on Cassette Tape instead of Quick Disk.</summary>
+    public bool MztDropToTape { get; set; }
+
+    // --- joystick options -----------------------------------------------------
+
+    /// <summary>Selected device for joystick port 1 (0 = Disabled, 1 = Gamepad 1, 2 = Keyboard).</summary>
+    public int JoystickPort1Device { get; set; }
+
+    /// <summary>Selected device for joystick port 2 (0 = Disabled, 1 = Gamepad 2).</summary>
+    public int JoystickPort2Device { get; set; }
+
+    /// <summary>Rapid fire for joystick triggers.</summary>
+    public bool JoystickRapidFire { get; set; }
+
+    // --- capture / video recording --------------------------------------------
+
+    /// <summary>Path to the ffmpeg executable for MP4 video recording.</summary>
+    public string FfmpegPath { get; set; } = string.Empty;
+
+    /// <summary>Target framerate for recording (60 or 30).</summary>
+    public int FfmpegFramerate { get; set; } = 60;
+
+    /// <summary>Capture rendered CRT display effect.</summary>
+    public bool FfmpegRecordCrtFilter { get; set; }
+
+    /// <summary>Recording resolution as a percent of the emulated screen size
+    /// (100 = 320x200 ... 400 = 1280x800, steps of 50).</summary>
+    public int FfmpegScalePercent { get; set; } = 100;
+
+    // --- UI state -------------------------------------------------------------
+
+    /// <summary>Last selected tab index in the Settings dialog.</summary>
+    public int SettingsSelectedTab { get; set; }
+
+    /// <summary>Parameterless constructor for JSON deserialization.</summary>
+    [JsonConstructor]
+    public EmulatorSettings()
+        : this(null)
+    {
+    }
+
+    /// <summary>Creates the settings; <paramref name="filePath"/> defaults to
+    /// %APPDATA%\Mz1500Emulator\settings.json.</summary>
+    public EmulatorSettings(string? filePath)
+    {
+        this.filePath = filePath ?? GetDefaultFilePath();
+    }
+
+    /// <summary>Loads the settings; a missing or broken file yields defaults.</summary>
+    public void Load()
+    {
+        RomDirectory = null;
+        try
+        {
+            if (!File.Exists(filePath))
+            {
+                return;
+            }
+
+            var stored = JsonSerializer.Deserialize<EmulatorSettings>(File.ReadAllText(filePath), serializerOptions);
+            if (stored is not null)
+            {
+                RomDirectory = stored.RomDirectory;
+                ThemeVariant = stored.ThemeVariant is "Dark" or "Light" or "Default" ? stored.ThemeVariant : "Dark";
+                OpmEnabled = stored.OpmEnabled;
+                OpmClockReference = stored.OpmClockReference;
+                FloppyInterfaceEnabled = stored.FloppyInterfaceEnabled;
+                CmosRamEnabled = stored.CmosRamEnabled;
+                ScreenAspect = Enum.IsDefined(stored.ScreenAspect) ? stored.ScreenAspect : ScreenAspectMode.SquarePixels;
+                SnapToIntegerScale = stored.SnapToIntegerScale;
+                ScreenFilter = Enum.IsDefined(stored.ScreenFilter) ? stored.ScreenFilter : ScreenFilterMode.None;
+                ColorProfile = Enum.IsDefined(stored.ColorProfile) ? stored.ColorProfile : ColorProfileMode.RawDigital;
+                MasterVolume = Math.Clamp(stored.MasterVolume, 0.0, 1.0);
+                Dcsg1Volume = Math.Clamp(stored.Dcsg1Volume, 0.0, 1.0);
+                Dcsg2Volume = Math.Clamp(stored.Dcsg2Volume, 0.0, 1.0);
+                Dcsg1Pan = Math.Clamp(stored.Dcsg1Pan, 0, 4);
+                Dcsg2Pan = Math.Clamp(stored.Dcsg2Pan, 0, 4);
+                if (stored.DcsgSwitches is { Length: 8 } switches)
+                {
+                    DcsgSwitches = switches.Select(value => Math.Clamp(value, 0, 2)).ToArray();
+                }
+
+                BeepVolume = Math.Clamp(stored.BeepVolume, 0.0, 1.0);
+                Ym2151Volume = Math.Clamp(stored.Ym2151Volume, 0.0, 1.0);
+                DcsgWavetableEnabled = stored.DcsgWavetableEnabled;
+                DcsgWaveform = Enum.IsDefined(stored.DcsgWaveform) ? stored.DcsgWaveform : DcsgWaveform.RoundedSaw;
+                ReverbEnabled = stored.ReverbEnabled;
+                ReverbWet = Math.Clamp(stored.ReverbWet, 0.0, 1.0);
+                ReverbRoomSize = Math.Clamp(stored.ReverbRoomSize, 0.0, 1.0);
+                ReverbDamping = Math.Clamp(stored.ReverbDamping, 0.0, 1.0);
+                QdAutoKeyEnabled = stored.QdAutoKeyEnabled;
+                QdAutoKeyText = stored.QdAutoKeyText ?? string.Empty;
+                QdAutoKeySpace = stored.QdAutoKeySpace;
+                QdAutoKeyEnter = stored.QdAutoKeyEnter;
+                TapeAutoKeyEnabled = stored.TapeAutoKeyEnabled;
+                TapeFastLoad = stored.TapeFastLoad;
+                MztDropToTape = stored.MztDropToTape;
+                JoystickPort1Device = Math.Clamp(stored.JoystickPort1Device, 0, 2);
+                JoystickPort2Device = Math.Clamp(stored.JoystickPort2Device, 0, 1);
+                JoystickRapidFire = stored.JoystickRapidFire;
+                FfmpegPath = stored.FfmpegPath ?? string.Empty;
+                FfmpegFramerate = stored.FfmpegFramerate is 30 or 60 ? stored.FfmpegFramerate : 60;
+                FfmpegRecordCrtFilter = stored.FfmpegRecordCrtFilter;
+                FfmpegScalePercent = Math.Clamp(stored.FfmpegScalePercent / 50 * 50, 100, 400);
+                SettingsSelectedTab = Math.Clamp(stored.SettingsSelectedTab, 0, 4);
+            }
+        }
+        catch (Exception)
+        {
+            // a broken settings file must not keep the emulator from starting
+            RomDirectory = null;
+        }
+    }
+
+    /// <summary>Writes the settings; failures (e.g. read-only location) are ignored.</summary>
+    public void Save()
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(filePath, JsonSerializer.Serialize(this, serializerOptions));
+        }
+        catch (Exception)
+        {
+            // losing the settings is preferable to crashing on save
+        }
+    }
+
+    private static string GetDefaultFilePath() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Mz1500Emulator",
+            "settings.json");
+
+    /// <summary>Path to battery-backed MZ-1R12 CMOS RAM persistence file.</summary>
+    public static string GetCmosRamFilePath() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Mz1500Emulator",
+            "cmos_1r12.bin");
+}

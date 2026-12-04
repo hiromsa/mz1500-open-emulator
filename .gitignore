@@ -1,0 +1,30 @@
+# ビルド成果物
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# テスト結果
+TestResults/
+[Ll]ogs/
+
+# ツール生成物 (CLI の画面ダンプ)
+*.ppm
+
+# リリース配布物 (publish-release.ps1 の出力)
+dist/
+
+# 著作権・ライセンスの都合でリポジトリ管理外とするデータ・参照実装 (ローカルにのみ配置)
+romsample/
+qdfsample/
+referenceSource/
+
+# OS
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Mz1500.Gui.SoundMonitorWindow"
+        Title="Sound Monitor"
+        Width="440"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <StackPanel Margin="16" Spacing="12">
+        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                CornerRadius="8" Padding="12">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                    <TextBlock Text="Channel" Width="92" FontWeight="Bold" FontSize="13"/>
+                    <TextBlock Grid.Column="1" Text="Level (peak, decays)" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="Switch" Width="64" FontWeight="Bold" FontSize="13" TextAlignment="Center"/>
+                </Grid>
+                <StackPanel x:Name="Rows"/>
+            </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock VerticalAlignment="Center" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
+                       Text="Click the switch to cycle ON → SOLO → MUTE. SOLO mutes every other channel. The bars indicate activity, not volume."/>
+            <Button x:Name="AllOnButton" Grid.Column="1" Content="All ON" MinWidth="76" Margin="10,0,0,0" Click="OnAllOnClick"/>
+        </Grid>
+
+        <Button Content="Close" HorizontalAlignment="Right" Margin="0,4,0,0" MinWidth="88" Click="OnCloseClick"/>
+    </StackPanel>
+</Window>

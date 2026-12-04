@@ -1,0 +1,158 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
+        x:Class="Mz1500.Gui.MainWindow"
+        Title="MZ-1500 Emulator"
+        Width="800" Height="560"
+        MinWidth="160" MinHeight="160"
+        Focusable="True"
+        Closed="OnClosed">
+    <DockPanel>
+        <Menu x:Name="MainMenu" DockPanel.Dock="Top">
+            <!-- Machine Menu -->
+            <MenuItem Header="_Machine">
+                <MenuItem x:Name="PauseMenuItem" Header="_Pause" InputGesture="Ctrl+P" IsChecked="False" ToggleType="CheckBox" Click="OnPauseClick"/>
+                <MenuItem Header="_Reset" InputGesture="F12" Click="OnResetClick"/>
+                <Separator/>
+                <MenuItem Header="Sett_ings..." InputGesture="Ctrl+," Click="OnSettingsClick"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Click="OnExitClick"/>
+            </MenuItem>
+
+            <!-- Floppy Disk Menu -->
+            <MenuItem x:Name="FdMenu" Header="_FD">
+                <MenuItem x:Name="Fd1Menu" Header="Drive _1 (FD1)">
+                    <MenuItem Header="_Insert..." Click="OnInsertFd1Click"/>
+                    <MenuItem Header="_Eject" Click="OnEjectFd1Click"/>
+                    <MenuItem x:Name="Fd1ProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd1Click"/>
+                    <MenuItem x:Name="Fd1BankMenu" Header="Select _Bank" IsVisible="False"/>
+                    <Separator/>
+                    <MenuItem x:Name="Fd1RecentMenu" Header="_Recent Files"/>
+                </MenuItem>
+                <MenuItem x:Name="Fd2Menu" Header="Drive _2 (FD2)">
+                    <MenuItem Header="_Insert..." Click="OnInsertFd2Click"/>
+                    <MenuItem Header="_Eject" Click="OnEjectFd2Click"/>
+                    <MenuItem x:Name="Fd2ProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd2Click"/>
+                    <MenuItem x:Name="Fd2BankMenu" Header="Select _Bank" IsVisible="False"/>
+                    <Separator/>
+                    <MenuItem x:Name="Fd2RecentMenu" Header="_Recent Files"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Create Blank _2D Disk..." Click="OnCreateBlank2dClick"/>
+                <MenuItem Header="Create Blank 2_DD Disk..." Click="OnCreateBlank2ddClick"/>
+                <Separator/>
+                <MenuItem Header="Convert ._MZT / .QDF to Bootable .D88..." Click="OnConvertToBootableD88Click"/>
+            </MenuItem>
+
+            <!-- Quick Disk Menu -->
+            <MenuItem x:Name="QdMenu" Header="_QD">
+                <MenuItem Header="_Insert..." Click="OnInsertQuickDiskClick"/>
+                <MenuItem Header="_Eject" Click="OnEjectQuickDiskClick"/>
+                <MenuItem x:Name="QdProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectQdClick"/>
+                <Separator/>
+                <MenuItem Header="Create Blank ._QDF Disk..." Click="OnCreateBlankQdfClick"/>
+            </MenuItem>
+
+            <!-- Tape Menu -->
+            <MenuItem x:Name="TapeMenu" Header="_Tape">
+                <MenuItem Header="_Insert..." Click="OnInsertTapeClick"/>
+                <MenuItem Header="_Eject" Click="OnEjectTapeClick"/>
+                <MenuItem Header="_Rewind" Click="OnRewindTapeClick"/>
+                <MenuItem x:Name="TapeMotorMenuItem" Header="Toggle _Motor (Play/Stop)" Click="OnToggleTapeMotorClick"/>
+                <Separator/>
+                <MenuItem x:Name="TapeSaveMenuItem" Header="_Save Recorded Tape (.mzt)..." IsEnabled="False" Click="OnSaveRecordedTapeClick"/>
+                <MenuItem x:Name="TapeClearRecMenuItem" Header="_Clear Recorded Data" IsEnabled="False" Click="OnClearRecordedTapeClick"/>
+                <Separator/>
+                <MenuItem x:Name="TapeStatusMenuItem" Header="Playback: (Empty) | Rec: 0 files" IsEnabled="False"/>
+            </MenuItem>
+
+            <!-- View Menu -->
+            <MenuItem Header="_View">
+                <MenuItem Header="Dot by Dot _100%" InputGesture="Ctrl+1" Click="OnScale100Click"/>
+                <MenuItem Header="_200%" InputGesture="Ctrl+2" Click="OnScale200Click"/>
+                <MenuItem Header="_300%" InputGesture="Ctrl+3" Click="OnScale300Click"/>
+                <Separator/>
+                <MenuItem Header="_Fullscreen" InputGesture="Ctrl+Enter" Click="OnFullscreenClick"/>
+                <Separator/>
+                <MenuItem Header="Aspect _Ratio">
+                    <MenuItem x:Name="AspectSquareMenuItem" Header="_Square Pixels (1:1)" ToggleType="Radio" IsChecked="True" Click="OnAspectSquareClick"/>
+                    <MenuItem x:Name="AspectCrtMenuItem" Header="_CRT 4:3" ToggleType="Radio" IsChecked="False" Click="OnAspectCrtClick"/>
+                    <MenuItem x:Name="AspectFreeMenuItem" Header="_Free Stretch" ToggleType="Radio" IsChecked="False" Click="OnAspectFreeClick"/>
+                </MenuItem>
+                <MenuItem x:Name="SnapMenuItem" Header="Snap to _Integer Scale" ToggleType="CheckBox" IsChecked="False" Click="OnSnapClick"/>
+                <Separator/>
+                <MenuItem Header="Screen _Style">
+                    <MenuItem x:Name="FilterNoneMenuItem" Header="_None (Dot by Dot)" ToggleType="Radio" IsChecked="True" Click="OnFilterNoneClick"/>
+                    <MenuItem x:Name="FilterSmoothMenuItem" Header="S_mooth Pixel (rounded corners)" ToggleType="Radio" IsChecked="False" Click="OnFilterSmoothClick"/>
+                    <MenuItem x:Name="FilterCrtMenuItem" Header="_CRT Royale (scanline + glow)" ToggleType="Radio" IsChecked="False" Click="OnFilterCrtClick"/>
+                </MenuItem>
+                <MenuItem Header="Color _Profile">
+                    <MenuItem x:Name="ProfileRawMenuItem" Header="_Raw Digital RGB" ToggleType="Radio" IsChecked="True" Click="OnProfileRawClick"/>
+                    <MenuItem x:Name="ProfilePhosphorMenuItem" Header="CRT _Phosphor (soft analog)" ToggleType="Radio" IsChecked="False" Click="OnProfilePhosphorClick"/>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- Tools Menu -->
+            <MenuItem Header="_Tools">
+                <MenuItem Header="Save _Screenshot" InputGesture="Ctrl+F2" Click="OnSaveScreenshotClick"/>
+                <MenuItem Header="_Copy Screenshot" InputGesture="Ctrl+F3" Click="OnCopyScreenshotClick"
+                          ToolTip.Tip="Copy the displayed screen (with effects) to the clipboard"/>
+                <MenuItem x:Name="RecordingMenuItem" Header="Start Video _Recording (MP4)..." InputGesture="Ctrl+R" Click="OnToggleRecordingClick"
+                          ToolTip.Tip="Record screen and sound to MP4 via external ffmpeg.exe (Settings &gt; Capture)"/>
+                <Separator/>
+                <MenuItem Header="Sound _Monitor..." Click="OnSoundMonitorClick"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Status Bar -->
+        <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Padding="10,5"
+                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SemiColorBorder}">
+            <DockPanel>
+                <!-- Hardware access lamps on the right -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12" Margin="14,0,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Video Recording (via FFmpeg)">
+                        <TextBlock Text="REC" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                        <Ellipse x:Name="RecLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
+                        <TextBlock x:Name="RecTimeText" Text="" VerticalAlignment="Center" FontSize="11" Margin="6,0,0,0" Opacity="0.75"/>
+                    </StackPanel>
+
+                    <!-- Cassette tape motor lamp -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Cassette Tape Motor / Playback">
+                        <TextBlock Text="TAPE" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                        <Ellipse x:Name="TapeLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
+                    </StackPanel>
+
+                    <!-- Quick disk access lamp -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Quick Disk Drive Access">
+                        <TextBlock Text="QD" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                        <Ellipse x:Name="QdAccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
+                    </StackPanel>
+
+                    <!-- Floppy disk drive access lamps -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Floppy Disk Drive 1 Access">
+                        <TextBlock Text="FD1" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                        <Ellipse x:Name="Fd1AccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Floppy Disk Drive 2 Access">
+                        <TextBlock Text="FD2" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                        <Ellipse x:Name="Fd2AccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="StatsText" Text="" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock x:Name="StatusText" Text="Ready" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <!-- DoubleTapped bubbles from ScreenControl, so a double click anywhere
+             in the screen area (letterbox included) toggles fullscreen -->
+        <Border x:Name="ScreenBorder" Background="Black" DoubleTapped="OnScreenDoubleTapped">
+            <local:ScreenControl x:Name="Screen"/>
+        </Border>
+    </DockPanel>
+</Window>

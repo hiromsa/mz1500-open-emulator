@@ -1,0 +1,86 @@
+namespace Mz1500.Core.Input;
+
+/// <summary>
+/// Types a sequence of keys into the keyboard matrix at frame granularity,
+/// as if a user pressed them: every key is held for a few frames and released
+/// before the next key goes down. Used by the "press a key when a quick disk
+/// is inserted" automation (the emulator inserts a disk and answers the
+/// program's key prompt automatically).
+/// </summary>
+public sealed class KeyboardAutoTyper
+{
+    /// <summary>Frames a key stays pressed before it is released (about 50 ms).</summary>
+    public const int PressFrames = 3;
+
+    /// <summary>Frames between releasing a key and pressing the next one (about 33 ms).</summary>
+    public const int ReleaseFrames = 2;
+
+    private readonly KeyboardMatrix keyboard;
+    private readonly Queue<int> pendingKeys = new();
+    private int pressedKey; // virtual key code of the currently held key (0 = none)
+    private int framesUntilRelease;
+    private int framesUntilNextPress;
+
+    public KeyboardAutoTyper(KeyboardMatrix keyboard) => this.keyboard = keyboard;
+
+    /// <summary>Number of keys not yet typed (including the one being held).</summary>
+    public int PendingKeyCount => pendingKeys.Count + (pressedKey != 0 ? 1 : 0);
+
+    /// <summary>True while a key sequence is being typed.</summary>
+    public bool IsTyping => PendingKeyCount > 0;
+
+    /// <summary>Starts typing the given virtual keys (cancels any running sequence).</summary>
+    public void TypeKeys(IEnumerable<int> virtualKeys)
+    {
+        Cancel();
+        foreach (var key in virtualKeys)
+        {
+            if (key > 0 && key < 256)
+            {
+                pendingKeys.Enqueue(key);
+            }
+        }
+    }
+
+    /// <summary>Stops typing and releases the currently held key.</summary>
+    public void Cancel()
+    {
+        pendingKeys.Clear();
+        framesUntilNextPress = 0;
+        framesUntilRelease = 0;
+        if (pressedKey != 0)
+        {
+            keyboard.SetKey(pressedKey, false);
+            pressedKey = 0;
+        }
+    }
+
+    /// <summary>Advances the typing state by one emulation frame (call once per RunFrame).</summary>
+    public void AdvanceFrame()
+    {
+        if (pressedKey != 0)
+        {
+            if (--framesUntilRelease <= 0)
+            {
+                keyboard.SetKey(pressedKey, false);
+                pressedKey = 0;
+                framesUntilNextPress = ReleaseFrames;
+            }
+
+            return;
+        }
+
+        if (framesUntilNextPress > 0)
+        {
+            framesUntilNextPress--;
+            return;
+        }
+
+        if (pendingKeys.Count > 0)
+        {
+            pressedKey = pendingKeys.Dequeue();
+            keyboard.SetKey(pressedKey, true);
+            framesUntilRelease = PressFrames;
+        }
+    }
+}

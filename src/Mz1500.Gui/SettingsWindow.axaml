@@ -1,0 +1,348 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Mz1500.Gui.SettingsWindow"
+        Title="Settings"
+        Width="580" Height="540"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        ShowInTaskbar="False">
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <TabControl x:Name="SettingsTabControl" Grid.Row="0" SelectionChanged="OnTabSelectionChanged">
+            <!-- 1. System Tab -->
+            <TabItem Header="System">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- ROM Folder Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="ROM Directory" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="Folder containing IPL.ROM, FONT.ROM and EXT.ROM" FontSize="12" Opacity="0.7"/>
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                    <TextBox x:Name="RomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"/>
+                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseRomClick"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Expansion / Hardware Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Expansion Hardware" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="OpmEnabledCheckBox" Content="Enable MZ-1E30 YM2151 (OPM sound board)"
+                                          IsCheckedChanged="OnOpmSettingsChanged"/>
+                                <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="16">
+                                    <TextBlock Text="Clock:" VerticalAlignment="Center" FontSize="12"/>
+                                    <RadioButton x:Name="OpmClockReferenceRadio" Content="4.00 MHz (X1 / reference)"
+                                                 GroupName="OpmClock" IsCheckedChanged="OnOpmSettingsChanged"/>
+                                    <RadioButton x:Name="OpmClockStandardRadio" Content="3.58 MHz (standard)"
+                                                 GroupName="OpmClock" IsCheckedChanged="OnOpmSettingsChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                    <CheckBox x:Name="FloppyEnabledCheckBox" Content="Enable MZ-1E05 (Floppy disk interface, I/O D8h-DFh)"
+                                              IsCheckedChanged="OnFloppySettingsChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                    <CheckBox x:Name="CmosRamEnabledCheckBox" Content="Enable MZ-1R12 (32 KB CMOS RAM board)"
+                                              IsCheckedChanged="OnCmosSettingsChanged"/>
+                                    <Button x:Name="ClearCmosButton" Content="Clear CMOS" Click="OnClearCmosClick"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Appearance Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Appearance" FontWeight="Bold" FontSize="14"/>
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
+                                    <TextBlock Text="UI Theme:" VerticalAlignment="Center" Width="90"/>
+                                    <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Width="180" SelectionChanged="OnThemeChanged">
+                                        <ComboBoxItem Content="Dark"/>
+                                        <ComboBoxItem Content="Light"/>
+                                        <ComboBoxItem Content="Follow System"/>
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 2. Sound Tab -->
+            <TabItem Header="Sound">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- Volume & Pan Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Volume &amp; Pan" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                                
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                    <TextBlock Text="Master" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="MasterSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="MasterValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,2">
+                                    <TextBlock Text="DCSG 1" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="Dcsg1Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="Dcsg1Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    <StackPanel Grid.Column="3" Width="120" Margin="12,0,0,0"
+                                                ToolTip.Tip="Stereo pan: stock MZ-1500 is DCSG 1 = Left, DCSG 2 = Right">
+                                        <Slider x:Name="Dcsg1PanSlider" Minimum="-2" Maximum="2" Value="0" TickFrequency="1"
+                                                IsSnapToTickEnabled="True" TickPlacement="BottomRight" ValueChanged="OnPanChanged"/>
+                                        <Grid Margin="4,0,4,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="L" TextAlignment="Left" FontSize="10" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="1" Text="・" TextAlignment="Center" FontSize="10" Opacity="0.5"/>
+                                            <TextBlock Grid.Column="2" Text="C" TextAlignment="Center" FontSize="10" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="3" Text="・" TextAlignment="Center" FontSize="10" Opacity="0.5"/>
+                                            <TextBlock Grid.Column="4" Text="R" TextAlignment="Right" FontSize="10" FontWeight="SemiBold"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,2">
+                                    <TextBlock Text="DCSG 2" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="Dcsg2Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="Dcsg2Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    <StackPanel Grid.Column="3" Width="120" Margin="12,0,0,0"
+                                                ToolTip.Tip="Stereo pan: stock MZ-1500 is DCSG 1 = Left, DCSG 2 = Right">
+                                        <Slider x:Name="Dcsg2PanSlider" Minimum="-2" Maximum="2" Value="0" TickFrequency="1"
+                                                IsSnapToTickEnabled="True" TickPlacement="BottomRight" ValueChanged="OnPanChanged"/>
+                                        <Grid Margin="4,0,4,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="L" TextAlignment="Left" FontSize="10" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="1" Text="・" TextAlignment="Center" FontSize="10" Opacity="0.5"/>
+                                            <TextBlock Grid.Column="2" Text="C" TextAlignment="Center" FontSize="10" FontWeight="SemiBold"/>
+                                            <TextBlock Grid.Column="3" Text="・" TextAlignment="Center" FontSize="10" Opacity="0.5"/>
+                                            <TextBlock Grid.Column="4" Text="R" TextAlignment="Right" FontSize="10" FontWeight="SemiBold"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                    <TextBlock Text="BEEP" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="BeepSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="BeepValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                    <TextBlock Text="YM2151" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="Ym2151Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="Ym2151Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- DCSG Sound Style Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="DCSG Sound Style" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="DcsgWavetableCheckBox" Content="Wavetable tones (modern sound; off = stock square wave)"
+                                          IsCheckedChanged="OnDcsgStyleChanged"/>
+                                <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
+                                    <TextBlock Text="Waveform:" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="DcsgWaveformComboBox" MinWidth="180" SelectionChanged="OnDcsgStyleChanged">
+                                        <ComboBoxItem Content="Square (retro)"/>
+                                        <ComboBoxItem Content="Rounded saw"/>
+                                        <ComboBoxItem Content="Pulse + triangle"/>
+                                        <ComboBoxItem Content="Pulse stack (rich harmonics)"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Reverb Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Reverb (Master Output)" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="ReverbEnabledCheckBox" Content="Enabled (algorithmic reverb applied to all sound sources)"
+                                          IsCheckedChanged="OnReverbChanged"/>
+                                
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+                                    <TextBlock Text="Wet" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="ReverbWetSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
+                                    <TextBlock x:Name="ReverbWetValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                                    <TextBlock Text="Room size" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="ReverbRoomSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
+                                    <TextBlock x:Name="ReverbRoomValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
+                                    <TextBlock Text="Damping" VerticalAlignment="Center" Width="72"/>
+                                    <Slider x:Name="ReverbDampingSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
+                                    <TextBlock x:Name="ReverbDampingValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 3. Media Tab -->
+            <TabItem Header="Media">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- Quick Disk Auto Key Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Quick Disk Auto Key" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="QdAutoKeyEnabledCheckBox" Content="Type keys automatically when a Quick Disk is inserted"
+                                          IsCheckedChanged="OnQdAutoKeyChanged"/>
+                                <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
+                                    <TextBlock Text="Keys:" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="QdAutoKeyTextBox" Width="140" MaxLength="10" TextChanged="OnQdAutoKeyChanged"/>
+                                    <TextBlock Text="(default: q)" VerticalAlignment="Center" Opacity="0.7"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="24">
+                                    <CheckBox x:Name="QdAutoKeySpaceCheckBox" Content="Space key" IsCheckedChanged="OnQdAutoKeyChanged"/>
+                                    <CheckBox x:Name="QdAutoKeyEnterCheckBox" Content="Enter key" IsCheckedChanged="OnQdAutoKeyChanged"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Tape (CMT) Options Card -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Cassette Tape (CMT) Options" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="Tape automation, turbo loading, and .mzt drag &amp; drop routing." FontSize="12" Opacity="0.7"/>
+                                <StackPanel Spacing="8" Margin="0,4,0,0">
+                                    <CheckBox x:Name="TapeAutoKeyCheckBox" Content="Type 'C' automatically when tape is inserted"
+                                              IsCheckedChanged="OnTapeOptionsChanged"/>
+                                    <CheckBox x:Name="TapeFastLoadCheckBox" Content="Fast turbo loading (bypass real-time audio playback)"
+                                              IsCheckedChanged="OnTapeOptionsChanged"/>
+                                    <CheckBox x:Name="MztDropToTapeCheckBox" Content="Mount dropped .mzt files to Cassette Tape (hold Shift to toggle)"
+                                              IsCheckedChanged="OnTapeOptionsChanged"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 4. Input Tab [Coming Soon] -->
+            <TabItem Header="Input">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- Joystick Card [Coming Soon] -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="12">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Joystick (MZ-1X03) Emulation" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                    <Border Background="#2B3340" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                        <TextBlock Text="Coming Soon" FontSize="11" Foreground="#FF9800" FontWeight="SemiBold"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="Sharp MZ-1X03 joystick port emulation and host controller mapping." FontSize="12" Opacity="0.7"/>
+
+                                <StackPanel Spacing="12" Margin="0,4,0,0">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="Port 1 Device:" VerticalAlignment="Center" Width="100"/>
+                                        <ComboBox x:Name="JoyPort1ComboBox" Grid.Column="1" Width="220" SelectionChanged="OnJoystickOptionsChanged">
+                                            <ComboBoxItem Content="Disabled"/>
+                                            <ComboBoxItem Content="Host Gamepad 1"/>
+                                            <ComboBoxItem Content="Keyboard (Cursor / Tenkey)"/>
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="Port 2 Device:" VerticalAlignment="Center" Width="100"/>
+                                        <ComboBox x:Name="JoyPort2ComboBox" Grid.Column="1" Width="220" SelectionChanged="OnJoystickOptionsChanged">
+                                            <ComboBoxItem Content="Disabled"/>
+                                            <ComboBoxItem Content="Host Gamepad 2"/>
+                                        </ComboBox>
+                                    </Grid>
+                                    <CheckBox x:Name="JoyRapidFireCheckBox" Content="Enable rapid fire for Trigger A / B"
+                                              IsCheckedChanged="OnJoystickOptionsChanged"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 5. Capture Tab [Coming Soon] -->
+            <TabItem Header="Capture">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- Video Recording Card [Coming Soon] -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="MP4 Video Recording (FFmpeg)" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="The screen (320×200) and the sound (48 kHz stereo) are streamed in real time to an external ffmpeg.exe, which encodes them into an MP4 (H.264 + AAC)." FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+
+                                <StackPanel Spacing="12" Margin="0,4,0,0">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <TextBlock Text="FFmpeg Path:" VerticalAlignment="Center" Width="100"/>
+                                        <TextBox x:Name="FfmpegPathTextBox" Grid.Column="1" PlaceholderText="ffmpeg.exe path (auto-detect in PATH)"
+                                                 TextChanged="OnCaptureOptionsChanged"/>
+                                        <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseFfmpegClick"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="Framerate:" VerticalAlignment="Center" Width="100"/>
+                                        <ComboBox x:Name="FfmpegFpsComboBox" Grid.Column="1" Width="160" SelectionChanged="OnCaptureOptionsChanged">
+                                            <ComboBoxItem Content="60 fps (Full)"/>
+                                            <ComboBoxItem Content="30 fps (Half)"/>
+                                        </ComboBox>
+                                    </Grid>
+                                                                        <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="Resolution:" VerticalAlignment="Center" Width="100"/>
+                                        <ComboBox x:Name="FfmpegScaleComboBox" Grid.Column="1" Width="160" SelectionChanged="OnCaptureOptionsChanged">
+                                            <ComboBoxItem Content="100% (320x200)"/>
+                                            <ComboBoxItem Content="150% (480x300)"/>
+                                            <ComboBoxItem Content="200% (640x400)"/>
+                                            <ComboBoxItem Content="250% (800x500)"/>
+                                            <ComboBoxItem Content="300% (960x600)"/>
+                                            <ComboBoxItem Content="350% (1120x700)"/>
+                                            <ComboBoxItem Content="400% (1280x800)"/>
+                                        </ComboBox>
+                                    </Grid>
+<CheckBox x:Name="FfmpegRecordCrtCheckBox" Content="Capture the displayed screen effects (CRT Royale / SmoothPixel)"
+                                              IsChecked="False"
+                                              ToolTip.Tip="When enabled the recording renders the screen style selected in the View menu: CRT Royale through an offscreen shader render, SmoothPixel through Scale2x. Higher resolutions need more CPU while recording"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="1" Margin="0,14,0,0">
+            <Button Content="Close" HorizontalAlignment="Right" MinWidth="88" Click="OnCloseClick"/>
+        </Border>
+    </Grid>
+</Window>
