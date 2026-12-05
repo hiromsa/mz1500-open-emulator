@@ -217,4 +217,25 @@ internal sealed class FmOperator(OpmRegisters regs, int opoffs)
         result += cache.TotalLevel;
         return Math.Min(result, 0x3ffu);
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(choffs);
+        writer.Write(phase);
+        writer.Write(envAttenuation);
+        writer.Write((byte)envState);
+        writer.Write(keyState);
+        writer.Write(keyOnLive);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        choffs = reader.ReadInt32();
+        phase = reader.ReadUInt32();
+        envAttenuation = reader.ReadUInt16();
+        envState = (EnvelopeState)reader.ReadByte();
+        keyState = reader.ReadByte();
+        keyOnLive = reader.ReadByte();
+        regs.CacheOperatorData(choffs, opoffs, ref cache);
+    }
 }

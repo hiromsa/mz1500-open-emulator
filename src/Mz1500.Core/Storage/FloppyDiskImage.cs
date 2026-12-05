@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Storage;
 
@@ -91,6 +92,7 @@ public sealed class FloppyDiskImage
     private int sectorOffset = -1;
     private int unstableOffset = -1;
     private readonly Random random = new();
+    private int bufferVersion = 1;
 
     public FloppyDiskImage(int driveNumber = 0)
     {
@@ -265,6 +267,7 @@ public sealed class FloppyDiskImage
         }
 
         FinalizeLoadedImage();
+        bufferVersion++;
         return Inserted;
     }
 
@@ -302,6 +305,7 @@ public sealed class FloppyDiskImage
         DiskTitle = string.Empty;
         origPath = string.Empty;
         destPath = string.Empty;
+        bufferVersion++;
     }
 
     public byte ReadSectorByte(int index)
@@ -336,6 +340,7 @@ public sealed class FloppyDiskImage
         if (buf[sectorOffset + index] != value)
         {
             buf[sectorOffset + index] = value;
+            bufferVersion++;
             return true;
         }
 
@@ -409,6 +414,7 @@ public sealed class FloppyDiskImage
         }
 
         Deleted = value;
+        bufferVersion++;
     }
 
     public void SetDataCrcError(bool value)
@@ -421,6 +427,7 @@ public sealed class FloppyDiskImage
         }
 
         DataCrcError = value;
+        bufferVersion++;
     }
 
     public void SetDataMarkMissing()
@@ -435,6 +442,7 @@ public sealed class FloppyDiskImage
         }
 
         DataCrcError = false;
+        bufferVersion++;
     }
 
     public bool FormatTrack(int track, int side)
@@ -481,6 +489,7 @@ public sealed class FloppyDiskImage
         Array.Fill(buf, fillData, pos + 16, length);
 
         SetSectorInfo(pos);
+        bufferVersion++;
     }
 
     public void SyncBuffer()
@@ -1366,6 +1375,7 @@ public sealed class FloppyDiskImage
             secPos += dataSize + 0x10;
         }
 
+        bufferVersion++;
         return true;
     }
 
@@ -1531,6 +1541,7 @@ public sealed class FloppyDiskImage
         sectorOffset = -1;
         unstableOffset = -1;
         TrackMfm = DriveMfm;
+        bufferVersion++;
         return true;
     }
 
@@ -1604,6 +1615,7 @@ public sealed class FloppyDiskImage
         currentTrackOffset = -1;
         sectorOffset = -1;
         unstableOffset = -1;
+        bufferVersion++;
     }
 
     private int GetTrackNum(int position)
@@ -1744,5 +1756,234 @@ public sealed class FloppyDiskImage
         }
 
         return table;
+    }
+
+    internal State.FloppyMediaSnapshot CaptureMediaSnapshot(State.FloppyMediaSnapshot? previous)
+    {
+        if (!Inserted)
+        {
+            return State.FloppyMediaSnapshot.Empty;
+        }
+
+        if (previous is not null &&
+            previous.Inserted &&
+            previous.BufferVersion == bufferVersion)
+        {
+            return previous;
+        }
+
+        var buf = Buffer;
+        var dataLen = Math.Clamp(fileSize, 0, DiskBufferSize);
+        var bufCopy = dataLen > 0 ? buf.AsSpan(0, dataLen).ToArray() : [];
+
+        byte[]? stagingCopy = null;
+        if (trimRequired)
+        {
+            var stagingSpan = buf.AsSpan(DiskBufferSize, TrackBufferSize);
+            var lastNonZero = stagingSpan.LastIndexOfAnyExcept((byte)0);
+            if (lastNonZero >= 0)
+            {
+                stagingCopy = stagingSpan[..(lastNonZero + 1)].ToArray();
+            }
+        }
+
+        byte[]? trackCopy = null;
+        if (trackData is not null)
+        {
+            var trackSize = Math.Clamp(GetTrackSize(), 0, TrackBufferSize);
+            if (trackSize > 0)
+            {
+                trackCopy = trackData.AsSpan(0, trackSize).ToArray();
+            }
+        }
+
+        return new State.FloppyMediaSnapshot
+        {
+            BufferVersion = bufferVersion,
+            Inserted = true,
+            OrigPath = origPath,
+            DestPath = destPath,
+            FileSize = fileSize,
+            FileBank = fileBank,
+            OrigFileSize = origFileSize,
+            OrigCrc32 = origCrc32,
+            TrimRequired = trimRequired,
+            IsD8eImage = isD8eImage,
+            Is1ddImage = is1ddImage,
+            IsSolidImage = isSolidImage,
+            IsFdiImage = isFdiImage,
+            SolidCylinders = solidCylinders,
+            SolidSides = solidSides,
+            SolidSectors = solidSectors,
+            SolidSectorSize = solidSectorSize,
+            SolidMfm = solidMfm,
+            SolidSectors2 = solidSectors2,
+            SolidSectorSize2 = solidSectorSize2,
+            SolidMfm2 = solidMfm2,
+            FdiHeader = fdiHeader?.ToArray(),
+            DiskTitle = DiskTitle,
+            MediaType = MediaType,
+            TwoSide = TwoSide,
+            BufferData = bufCopy,
+            StagingTrackData = stagingCopy,
+            RawTrackData = trackCopy,
+        };
+    }
+
+    internal void RestoreMediaSnapshot(State.FloppyMediaSnapshot snapshot)
+    {
+        if (!snapshot.Inserted)
+        {
+            if (Inserted)
+            {
+                // Eject in-memory without writing back to the host file
+                Inserted = false;
+                fileSize = 0;
+                origPath = string.Empty;
+                destPath = string.Empty;
+                DiskTitle = string.Empty;
+                bufferVersion++;
+            }
+
+            return;
+        }
+
+        if (Inserted && snapshot.BufferVersion > 0 && snapshot.BufferVersion == bufferVersion)
+        {
+            return;
+        }
+
+        var buf = Buffer;
+        Array.Clear(buf, 0, buf.Length);
+        if (snapshot.BufferData.Length > 0)
+        {
+            Array.Copy(snapshot.BufferData, 0, buf, 0, Math.Min(snapshot.BufferData.Length, DiskBufferSize));
+        }
+
+        if (snapshot.StagingTrackData is { Length: > 0 } staging)
+        {
+            Array.Copy(staging, 0, buf, DiskBufferSize, Math.Min(staging.Length, TrackBufferSize));
+        }
+
+        if (snapshot.RawTrackData is { Length: > 0 } rawTrack)
+        {
+            var trk = Track;
+            Array.Clear(trk, 0, trk.Length);
+            Array.Copy(rawTrack, 0, trk, 0, Math.Min(rawTrack.Length, TrackBufferSize));
+        }
+        else if (trackData is not null)
+        {
+            Array.Clear(trackData, 0, trackData.Length);
+        }
+
+        origPath = snapshot.OrigPath;
+        destPath = snapshot.DestPath;
+        fileSize = snapshot.FileSize;
+        fileBank = snapshot.FileBank;
+        origFileSize = snapshot.OrigFileSize;
+        origCrc32 = snapshot.OrigCrc32;
+        trimRequired = snapshot.TrimRequired;
+        isD8eImage = snapshot.IsD8eImage;
+        is1ddImage = snapshot.Is1ddImage;
+        isSolidImage = snapshot.IsSolidImage;
+        isFdiImage = snapshot.IsFdiImage;
+        solidCylinders = snapshot.SolidCylinders;
+        solidSides = snapshot.SolidSides;
+        solidSectors = snapshot.SolidSectors;
+        solidSectorSize = snapshot.SolidSectorSize;
+        solidMfm = snapshot.SolidMfm;
+        solidSectors2 = snapshot.SolidSectors2;
+        solidSectorSize2 = snapshot.SolidSectorSize2;
+        solidMfm2 = snapshot.SolidMfm2;
+        fdiHeader = snapshot.FdiHeader?.ToArray();
+        DiskTitle = snapshot.DiskTitle;
+        MediaType = snapshot.MediaType;
+        TwoSide = snapshot.TwoSide;
+        Inserted = true;
+        bufferVersion++;
+    }
+
+    internal void SaveDynamicState(BinaryWriter writer)
+    {
+        writer.Write(Inserted);
+        writer.Write(Ejected);
+        writer.Write(WriteProtected);
+        writer.Write(Changed);
+        writer.Write((int)MediaType);
+        writer.Write(TwoSide);
+        writer.Write(SectorCount);
+        writer.Write(TrackMfm);
+        writer.Write(InvalidFormat);
+        writer.Write(CurrentTrack);
+        writer.Write(CurrentSide);
+        writer.Write(SectorSize);
+        writer.Write(Id);
+        writer.Write(SectorMfm);
+        writer.Write(Deleted);
+        writer.Write(AddrCrcError);
+        writer.Write(DataCrcError);
+        writer.Write((int)DriveType);
+        writer.Write(DriveRpm);
+        writer.Write(DriveMfm);
+        writer.Write(TrackSizeOverride);
+        writer.Write(CorrectTiming);
+        writer.Write(IgnoreCrc);
+        writer.Write(currentTrackOffset);
+        writer.Write(sectorOffset);
+        writer.Write(unstableOffset);
+        WriteIntArray(writer, SyncPositions);
+        WriteIntArray(writer, Am1Positions);
+        WriteIntArray(writer, IdPositions);
+        WriteIntArray(writer, DataPositions);
+    }
+
+    internal void LoadDynamicState(BinaryReader reader)
+    {
+        Inserted = reader.ReadBoolean();
+        Ejected = reader.ReadBoolean();
+        WriteProtected = reader.ReadBoolean();
+        Changed = reader.ReadBoolean();
+        MediaType = (FloppyMediaType)reader.ReadInt32();
+        TwoSide = reader.ReadBoolean();
+        SectorCount = reader.ReadInt32();
+        TrackMfm = reader.ReadBoolean();
+        InvalidFormat = reader.ReadBoolean();
+        CurrentTrack = reader.ReadInt32();
+        CurrentSide = reader.ReadInt32();
+        SectorSize = reader.ReadInt32();
+        reader.ReadExactly(Id);
+        SectorMfm = reader.ReadBoolean();
+        Deleted = reader.ReadBoolean();
+        AddrCrcError = reader.ReadBoolean();
+        DataCrcError = reader.ReadBoolean();
+        DriveType = (FloppyMediaType)reader.ReadInt32();
+        DriveRpm = reader.ReadInt32();
+        DriveMfm = reader.ReadBoolean();
+        TrackSizeOverride = reader.ReadInt32();
+        CorrectTiming = reader.ReadBoolean();
+        IgnoreCrc = reader.ReadBoolean();
+        currentTrackOffset = reader.ReadInt32();
+        sectorOffset = reader.ReadInt32();
+        unstableOffset = reader.ReadInt32();
+        ReadIntArray(reader, SyncPositions);
+        ReadIntArray(reader, Am1Positions);
+        ReadIntArray(reader, IdPositions);
+        ReadIntArray(reader, DataPositions);
+    }
+
+    private static void WriteIntArray(BinaryWriter writer, int[] values)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            writer.Write(values[i]);
+        }
+    }
+
+    private static void ReadIntArray(BinaryReader reader, int[] values)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = reader.ReadInt32();
+        }
     }
 }

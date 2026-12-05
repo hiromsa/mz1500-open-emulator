@@ -1,5 +1,6 @@
 using Mz1500.Core.Io;
 using Mz1500.Core.Memory;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Video;
 
@@ -68,4 +69,16 @@ public sealed class TextScreen(Mz1500Memory memory) : IIoPortDevice
 
     /// <summary>Reads the PCG attribute of a text cell (DC00h-DFFFh area).</summary>
     public byte GetPcgAttribute(int cellIndex) => memory.Vram[0xC00 + cellIndex];
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(Priority);
+        writer.Write(palette);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        Priority = reader.ReadByte();
+        reader.ReadExactly(palette);
+    }
 }

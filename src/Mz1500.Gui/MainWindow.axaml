@@ -102,6 +102,26 @@
                 <Separator/>
                 <MenuItem Header="Sound _Monitor..." Click="OnSoundMonitorClick"/>
             </MenuItem>
+
+            <!-- State & Rewind Menu -->
+            <MenuItem x:Name="StateMenu" Header="_State" SubmenuOpened="OnStateMenuOpened">
+                <MenuItem x:Name="StateSessionMenuItem" Header="Group: Default" IsEnabled="False"/>
+                <Separator/>
+                <MenuItem x:Name="QuickSaveMenuItem" Header="Quick _Save" InputGesture="F6" Click="OnQuickSaveClick"/>
+                <MenuItem x:Name="QuickLoadMenuItem" Header="Quick _Load" InputGesture="F7" Click="OnQuickLoadClick"/>
+                <Separator/>
+                <MenuItem x:Name="SaveToSlotMenu" Header="Save to S_lot"/>
+                <MenuItem x:Name="LoadFromSlotMenu" Header="Load from Sl_ot"/>
+                <Separator/>
+                <MenuItem Header="Save State _As..." Click="OnSaveStateAsClick"/>
+                <MenuItem Header="Load State _File..." Click="OnLoadStateFileClick"/>
+                <Separator/>
+                <MenuItem x:Name="RewindStepMenuItem" Header="_Rewind (Step Back)" InputGesture="F8" Click="OnRewindStepClick"/>
+                <MenuItem x:Name="ForwardStepMenuItem" Header="Step _Forward" InputGesture="F10" Click="OnForwardStepClick"/>
+                <MenuItem x:Name="ClearRewindMenuItem" Header="Clear Rewind _History" Click="OnClearRewindHistoryClick"/>
+                <Separator/>
+                <MenuItem Header="Open State _Folder" Click="OnOpenStateFolderClick"/>
+            </MenuItem>
         </Menu>
 
         <!-- Status Bar -->

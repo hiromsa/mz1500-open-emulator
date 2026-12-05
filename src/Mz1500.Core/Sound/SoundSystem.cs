@@ -268,4 +268,19 @@ public sealed class SoundSystem
     }
 
     private static short Clamp(int value) => (short)Math.Clamp(value, short.MinValue, short.MaxValue);
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(samplesGenerated);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        samplesGenerated = reader.ReadInt64();
+        ClearOutputBuffer();
+        foreach (var effect in effects)
+        {
+            effect.Reset();
+        }
+    }
 }

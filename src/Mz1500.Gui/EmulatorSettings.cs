@@ -152,6 +152,20 @@ public sealed class EmulatorSettings
     /// (100 = 320x200 ... 400 = 1280x800, steps of 50).</summary>
     public int FfmpegScalePercent { get; set; } = 100;
 
+    // --- state save / rewind options ------------------------------------------
+
+    /// <summary>Enables rolling rewind/forward history snapshots.</summary>
+    public bool RewindEnabled { get; set; } = true;
+
+    /// <summary>Frames between automatic rewind snapshots (1-30).</summary>
+    public int RewindIntervalFrames { get; set; } = 5;
+
+    /// <summary>Maximum retained rewind duration in seconds (10-120).</summary>
+    public int RewindMaxSeconds { get; set; } = 60;
+
+    /// <summary>When true, releasing the rewind/forward key resumes gameplay immediately; when false, stays paused.</summary>
+    public bool RewindAutoResumeOnRelease { get; set; } = true;
+
     // --- UI state -------------------------------------------------------------
 
     /// <summary>Last selected tab index in the Settings dialog.</summary>
@@ -227,7 +241,11 @@ public sealed class EmulatorSettings
                 FfmpegFramerate = stored.FfmpegFramerate is 30 or 60 ? stored.FfmpegFramerate : 60;
                 FfmpegRecordCrtFilter = stored.FfmpegRecordCrtFilter;
                 FfmpegScalePercent = Math.Clamp(stored.FfmpegScalePercent / 50 * 50, 100, 400);
-                SettingsSelectedTab = Math.Clamp(stored.SettingsSelectedTab, 0, 4);
+                RewindEnabled = stored.RewindEnabled;
+                RewindIntervalFrames = Math.Clamp(stored.RewindIntervalFrames, 1, 30);
+                RewindMaxSeconds = Math.Clamp(stored.RewindMaxSeconds, 10, 120);
+                RewindAutoResumeOnRelease = stored.RewindAutoResumeOnRelease;
+                SettingsSelectedTab = Math.Clamp(stored.SettingsSelectedTab, 0, 5);
             }
         }
         catch (Exception)
@@ -268,4 +286,11 @@ public sealed class EmulatorSettings
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Mz1500Emulator",
             "cmos_1r12.bin");
+
+    /// <summary>Root directory where per-game state save slot folders are stored.</summary>
+    public static string GetStateRootDirectory() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Mz1500Emulator",
+            "states");
 }

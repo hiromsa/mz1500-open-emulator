@@ -183,4 +183,28 @@ public sealed class FloppyDiskInterface : IIoPortDevice
     }
 
     private double GetNowT() => clockProvider is not null ? Math.Max(currentT, clockProvider()) : currentT;
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(Enabled);
+        writer.Write(currentT);
+        writer.Write(motorEventT);
+        writer.Write(pendingMotorOn);
+        writer.Write(prevDc);
+        writer.Write(motorOn);
+        writer.Write(irqEnabled);
+        writer.Write(interruptRequested);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        Enabled = reader.ReadBoolean();
+        currentT = reader.ReadDouble();
+        motorEventT = reader.ReadDouble();
+        pendingMotorOn = reader.ReadBoolean();
+        prevDc = reader.ReadByte();
+        motorOn = reader.ReadBoolean();
+        irqEnabled = reader.ReadBoolean();
+        interruptRequested = reader.ReadBoolean();
+    }
 }

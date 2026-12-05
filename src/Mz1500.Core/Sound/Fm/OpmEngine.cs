@@ -264,4 +264,58 @@ internal sealed class OpmEngine
         status = (byte)((status | set) & ~(reset | OpmRegisters.StatusBusy));
         irqState = (status & irqMask) != 0;
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        regs.SaveState(writer);
+        for (var ch = 0; ch < OpmRegisters.Channels; ch++)
+        {
+            channels[ch].SaveState(writer);
+        }
+
+        for (var op = 0; op < OpmRegisters.Operators; op++)
+        {
+            operators[op].SaveState(writer);
+        }
+
+        writer.Write(timerRunning[0]);
+        writer.Write(timerRunning[1]);
+        writer.Write(timerRemainingClocks[0]);
+        writer.Write(timerRemainingClocks[1]);
+        writer.Write(envCounter);
+        writer.Write(status);
+        writer.Write(irqMask);
+        writer.Write(irqState);
+        writer.Write(totalClocks);
+        writer.Write(activeChannels);
+        writer.Write(modifiedChannels);
+        writer.Write(prepareCount);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        regs.LoadState(reader);
+        for (var ch = 0; ch < OpmRegisters.Channels; ch++)
+        {
+            channels[ch].LoadState(reader);
+        }
+
+        for (var op = 0; op < OpmRegisters.Operators; op++)
+        {
+            operators[op].LoadState(reader);
+        }
+
+        timerRunning[0] = reader.ReadBoolean();
+        timerRunning[1] = reader.ReadBoolean();
+        timerRemainingClocks[0] = reader.ReadInt64();
+        timerRemainingClocks[1] = reader.ReadInt64();
+        envCounter = reader.ReadUInt32();
+        status = reader.ReadByte();
+        irqMask = reader.ReadByte();
+        irqState = reader.ReadBoolean();
+        totalClocks = reader.ReadByte();
+        activeChannels = reader.ReadUInt32();
+        modifiedChannels = reader.ReadUInt32();
+        prepareCount = reader.ReadUInt32();
+    }
 }

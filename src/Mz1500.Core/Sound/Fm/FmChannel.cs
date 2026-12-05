@@ -159,4 +159,18 @@ internal sealed class FmChannel(OpmRegisters regs, int choffs)
             outputRight += result;
         }
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(feedback0);
+        writer.Write(feedback1);
+        writer.Write(feedbackIn);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        feedback0 = reader.ReadInt16();
+        feedback1 = reader.ReadInt16();
+        feedbackIn = reader.ReadInt16();
+    }
 }

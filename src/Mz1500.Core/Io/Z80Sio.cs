@@ -1,3 +1,5 @@
+using Mz1500.Core.State;
+
 namespace Mz1500.Core.Io;
 
 /// <summary>Input signal kinds of the Z80 SIO.</summary>
@@ -1148,6 +1150,106 @@ public sealed class Z80Sio(double cpuClockHz, int basePort = 0xF4) : IIoPortDevi
             count = 0;
             readIndex = 0;
             writeIndex = 0;
+        }
+
+        public void SaveState(BinaryWriter writer)
+        {
+            writer.Write(count);
+            writer.Write(readIndex);
+            writer.Write(writeIndex);
+            for (var i = 0; i < buffer.Length; i++)
+            {
+                writer.Write(buffer[i]);
+            }
+        }
+
+        public void LoadState(BinaryReader reader)
+        {
+            count = reader.ReadInt32();
+            readIndex = reader.ReadInt32();
+            writeIndex = reader.ReadInt32();
+            for (var i = 0; i < buffer.Length; i++)
+            {
+                buffer[i] = reader.ReadInt32();
+            }
+        }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(currentT);
+        foreach (var ch in channels)
+        {
+            writer.Write(ch.Pointer);
+            writer.Write(ch.Wr);
+            writer.Write(ch.Vector);
+            writer.Write(ch.NextReceiveInterrupt);
+            writer.Write(ch.FirstData);
+            writer.Write(ch.OverFlow);
+            writer.Write(ch.UnderRun);
+            writer.Write(ch.Abort);
+            writer.Write(ch.Sync);
+            writer.Write(ch.SyncBits);
+            writer.Write(ch.TxClock);
+            writer.Write(ch.TxIntervalT);
+            writer.Write(ch.RxClock);
+            writer.Write(ch.RxIntervalT);
+            writer.Write(ch.TxDataBits);
+            writer.Write(ch.TxBitsX2);
+            writer.Write(ch.RxBitsX2);
+            ch.Send.SaveState(writer);
+            ch.Recv.SaveState(writer);
+            ch.Rtmp.SaveState(writer);
+            writer.Write(ch.ShiftRegister);
+            writer.Write(ch.SendEventT);
+            writer.Write(ch.RecvEventT);
+            writer.Write(ch.ErrorInterrupt);
+            writer.Write(ch.RecvInterruptCount);
+            writer.Write(ch.StatusInterrupt);
+            writer.Write(ch.SendInterrupt);
+            writer.Write(ch.RequestInterrupt);
+            writer.Write(ch.Affect);
+            writer.Write(ch.Dcd);
+            writer.Write(ch.Cts);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        currentT = reader.ReadDouble();
+        foreach (var ch in channels)
+        {
+            ch.Pointer = reader.ReadInt32();
+            reader.ReadExactly(ch.Wr);
+            ch.Vector = reader.ReadByte();
+            ch.NextReceiveInterrupt = reader.ReadBoolean();
+            ch.FirstData = reader.ReadBoolean();
+            ch.OverFlow = reader.ReadBoolean();
+            ch.UnderRun = reader.ReadBoolean();
+            ch.Abort = reader.ReadBoolean();
+            ch.Sync = reader.ReadBoolean();
+            ch.SyncBits = reader.ReadInt32();
+            ch.TxClock = reader.ReadDouble();
+            ch.TxIntervalT = reader.ReadDouble();
+            ch.RxClock = reader.ReadDouble();
+            ch.RxIntervalT = reader.ReadDouble();
+            ch.TxDataBits = reader.ReadInt32();
+            ch.TxBitsX2 = reader.ReadInt32();
+            ch.RxBitsX2 = reader.ReadInt32();
+            ch.Send.LoadState(reader);
+            ch.Recv.LoadState(reader);
+            ch.Rtmp.LoadState(reader);
+            ch.ShiftRegister = reader.ReadInt32();
+            ch.SendEventT = reader.ReadDouble();
+            ch.RecvEventT = reader.ReadDouble();
+            ch.ErrorInterrupt = reader.ReadBoolean();
+            ch.RecvInterruptCount = reader.ReadInt32();
+            ch.StatusInterrupt = reader.ReadBoolean();
+            ch.SendInterrupt = reader.ReadBoolean();
+            ch.RequestInterrupt = reader.ReadBoolean();
+            ch.Affect = reader.ReadInt32();
+            ch.Dcd = reader.ReadBoolean();
+            ch.Cts = reader.ReadBoolean();
         }
     }
 }

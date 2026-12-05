@@ -41,6 +41,8 @@ public sealed class QuickDiskImage
     private readonly ushort[] buffer = new ushort[BufferSize];
     private int writeIndex;
 
+    internal int BufferVersion { get; private set; } = 1;
+
     /// <summary>Raw block buffer: data bytes and control markers.</summary>
     public ushort[] Buffer => buffer;
 
@@ -70,6 +72,7 @@ public sealed class QuickDiskImage
         Modified = false;
         DamagedBlockCount = 0;
         LastDamagedBlockOffset = -1;
+        BufferVersion++;
     }
 
     /// <summary>
@@ -86,6 +89,7 @@ public sealed class QuickDiskImage
             {
                 buffer[position] = value;
                 Modified = true;
+                BufferVersion++;
             }
 
             position++;
@@ -660,6 +664,48 @@ public sealed class QuickDiskImage
         }
 
         public int ReadByte() => Position < image.Length ? image[Position++] : -1;
+    }
+
+    internal State.QuickDiskMediaSnapshot CaptureSnapshot(string? filePath, bool isInserted, bool isProtected)
+    {
+        if (!isInserted)
+        {
+            return State.QuickDiskMediaSnapshot.Empty;
+        }
+
+        var copy = new ushort[BufferSize];
+        Array.Copy(buffer, copy, BufferSize);
+        return new State.QuickDiskMediaSnapshot(
+            BufferVersion,
+            filePath,
+            isInserted: true,
+            isProtected: isProtected,
+            writeIndex: writeIndex,
+            damagedBlockCount: DamagedBlockCount,
+            lastDamagedBlockOffset: LastDamagedBlockOffset,
+            modified: Modified,
+            buffer: copy);
+    }
+
+    internal void RestoreSnapshot(State.QuickDiskMediaSnapshot snapshot)
+    {
+        if (!snapshot.IsInserted)
+        {
+            Clear();
+            return;
+        }
+
+        Array.Copy(snapshot.Buffer, buffer, Math.Min(snapshot.Buffer.Length, BufferSize));
+        if (snapshot.Buffer.Length < BufferSize)
+        {
+            buffer.AsSpan(snapshot.Buffer.Length).Fill(DataEmpty);
+        }
+
+        writeIndex = snapshot.WriteIndex;
+        DamagedBlockCount = snapshot.DamagedBlockCount;
+        LastDamagedBlockOffset = snapshot.LastDamagedBlockOffset;
+        Modified = snapshot.Modified;
+        BufferVersion++;
     }
 }
 

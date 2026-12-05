@@ -31,6 +31,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using System.Runtime.CompilerServices;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Sound.Fm;
 
@@ -292,4 +293,34 @@ internal sealed class OpmRegisters
     public uint OpSustainRate(int opoffs) => Byte(0xc0, 0, 5, opoffs);
     public uint OpSustainLevel(int opoffs) => Byte(0xe0, 4, 4, opoffs);
     public uint OpReleaseRate(int opoffs) => Byte(0xe0, 0, 4, opoffs);
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(regData);
+        for (var i = 0; i < LfoWaveformLength; i++)
+        {
+            writer.Write(lfoWaveform[3, i]);
+        }
+
+        writer.Write(lfoCounter);
+        writer.Write(noiseLfsr);
+        writer.Write(noiseCounter);
+        writer.Write(noiseState);
+        writer.Write(lfoAm);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        reader.ReadExactly(regData);
+        for (var i = 0; i < LfoWaveformLength; i++)
+        {
+            lfoWaveform[3, i] = reader.ReadInt16();
+        }
+
+        lfoCounter = reader.ReadUInt32();
+        noiseLfsr = reader.ReadUInt32();
+        noiseCounter = reader.ReadByte();
+        noiseState = reader.ReadByte();
+        lfoAm = reader.ReadByte();
+    }
 }

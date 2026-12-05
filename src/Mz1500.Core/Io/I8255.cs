@@ -1,3 +1,5 @@
+using Mz1500.Core.State;
+
 namespace Mz1500.Core.Io;
 
 /// <summary>
@@ -144,5 +146,19 @@ public sealed class I8255 : IMemoryMappedDevice
     private void SetPortCInput(byte mask, byte data)
     {
         readRegister[2] = (byte)((readRegister[2] & ~mask) | (data & mask));
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(writeRegister);
+        writer.Write(readRegister);
+        writer.Write(readMask);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        reader.ReadExactly(writeRegister);
+        reader.ReadExactly(readRegister);
+        reader.ReadExactly(readMask);
     }
 }

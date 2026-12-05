@@ -4,6 +4,7 @@ using Mz1500.Core.Io;
 using Mz1500.Core.Memory;
 using Mz1500.Core.Sound;
 using Mz1500.Core.Sound.Reverb;
+using Mz1500.Core.State;
 using Mz1500.Core.Storage;
 using Mz1500.Core.Video;
 
@@ -678,5 +679,139 @@ public sealed class Mz1500Machine
         public byte ReadPort(int address) => 0xFF; // bank control ports are write-only
 
         public void WritePort(int address, byte value) => memory.WriteControlPort(address, value);
+    }
+
+    internal State.MachineMediaSet CaptureMediaSnapshots(State.MachineMediaSet? previous)
+    {
+        var qd = QuickDisk.CaptureMediaSnapshot(previous?.QuickDisk);
+        var fd = FloppyController.CaptureMediaSnapshots(previous?.Floppy);
+        var tape = DataRecorder.CaptureMediaSnapshot(previous?.Tape);
+        if (previous is not null &&
+            ReferenceEquals(qd, previous.QuickDisk) &&
+            ReferenceEquals(tape, previous.Tape) &&
+            AreSameFloppyRefs(fd, previous.Floppy))
+        {
+            return previous;
+        }
+
+        return new State.MachineMediaSet(qd, fd, tape);
+    }
+
+    internal void RestoreMediaSnapshots(State.MachineMediaSet media)
+    {
+        QuickDisk.RestoreMediaSnapshot(media.QuickDisk);
+        FloppyController.RestoreMediaSnapshots(media.Floppy);
+        DataRecorder.RestoreMediaSnapshot(media.Tape);
+    }
+
+    private static bool AreSameFloppyRefs(State.FloppyMediaSnapshot[] a, State.FloppyMediaSnapshot[] b)
+    {
+        if (a.Length != b.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < a.Length; i++)
+        {
+            if (!ReferenceEquals(a[i], b[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    internal void SaveCoreState(BinaryWriter writer)
+    {
+        writer.Write(FrameCount);
+        writer.Write(frameStartTStates);
+        writer.Write(nextTempoToggle);
+        writer.Write(nextBlinkToggle);
+        writer.Write(blink);
+        writer.Write(soundGateEnabled);
+        writer.Write(pitOut2);
+        writer.Write(pc2Gate);
+        writer.Write(FrameBuffer);
+        videoStatus.SaveState(writer);
+
+        Memory.SaveState(writer);
+        Cpu.SaveState(writer);
+        Ppi.SaveState(writer);
+        Pit.SaveState(writer);
+        Pio.SaveState(writer);
+        Screen.SaveState(writer);
+        VideoWait.SaveState(writer);
+        Keyboard.SaveState(writer);
+        AutoKey.SaveState(writer);
+
+        PsgLeft.SaveState(writer);
+        psgLeftWavetable.SavePhases(writer);
+        PsgRight.SaveState(writer);
+        psgRightWavetable.SavePhases(writer);
+        Beep.SaveState(writer);
+        writer.Write(Opm.Enabled);
+        Opm.SaveState(writer);
+        Sound.SaveState(writer);
+
+        RamFile.SaveState(writer);
+        CmosRam.SaveState(writer);
+        QdSio.SaveState(writer);
+        QuickDisk.SaveState(writer);
+        FloppyInterface.SaveState(writer);
+        FloppyController.SaveState(writer);
+        DataRecorder.SaveState(writer);
+    }
+
+    internal void LoadCoreState(BinaryReader reader)
+    {
+        FrameCount = reader.ReadInt64();
+        frameStartTStates = reader.ReadInt64();
+        nextTempoToggle = reader.ReadInt64();
+        nextBlinkToggle = reader.ReadInt64();
+        blink = reader.ReadBoolean();
+        soundGateEnabled = reader.ReadBoolean();
+        pitOut2 = reader.ReadBoolean();
+        pc2Gate = reader.ReadBoolean();
+        reader.ReadExactly(FrameBuffer);
+        videoStatus.LoadState(reader);
+
+        Memory.LoadState(reader);
+        Cpu.LoadState(reader);
+        Ppi.LoadState(reader);
+        Pit.LoadState(reader);
+        Pio.LoadState(reader);
+        Screen.LoadState(reader);
+        VideoWait.LoadState(reader);
+        Keyboard.LoadState(reader);
+        AutoKey.LoadState(reader);
+
+        PsgLeft.LoadState(reader);
+        psgLeftWavetable.LoadPhases(reader);
+        PsgRight.LoadState(reader);
+        psgRightWavetable.LoadPhases(reader);
+        Beep.LoadState(reader);
+
+        var opmEnabled = reader.ReadBoolean();
+        if (opmEnabled && !Opm.Enabled)
+        {
+            Opm.Initialize(Sound.SampleRate);
+            Mixer.Add(Opm);
+        }
+        else if (!opmEnabled && Opm.Enabled)
+        {
+            Mixer.Remove(Opm);
+        }
+
+        Opm.LoadState(reader);
+        Sound.LoadState(reader);
+
+        RamFile.LoadState(reader);
+        CmosRam.LoadState(reader);
+        QdSio.LoadState(reader);
+        QuickDisk.LoadState(reader);
+        FloppyInterface.LoadState(reader);
+        FloppyController.LoadState(reader);
+        DataRecorder.LoadState(reader);
     }
 }

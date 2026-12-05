@@ -58,4 +58,22 @@ public sealed class KeyboardMatrix
 
         return (byte)data;
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(column);
+        for (var i = 0; i < keyState.Length; i++)
+        {
+            writer.Write(keyState[i]);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        column = reader.ReadInt32();
+        for (var i = 0; i < keyState.Length; i++)
+        {
+            keyState[i] = reader.ReadBoolean();
+        }
+    }
 }

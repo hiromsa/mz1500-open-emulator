@@ -1,4 +1,5 @@
 using Mz1500.Core.Sound.Fm;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Sound;
 
@@ -147,4 +148,51 @@ public sealed partial class Ym2151
     }
 
     private long CurrentTState() => clockProvider?.Invoke() ?? 0;
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(Enabled);
+        writer.Write(chipClockHz);
+        for (var i = 0; i < registerWritten.Length; i++)
+        {
+            writer.Write(registerWritten[i]);
+        }
+
+        writer.Write(registerData);
+        writer.Write(address);
+        writer.Write(chipClockAccum);
+        writer.Write(nativeClockAccum);
+        writer.Write(prevLeft);
+        writer.Write(prevRight);
+        writer.Write(currLeft);
+        writer.Write(currRight);
+        writer.Write(busyStartTState);
+        writer.Write(busy);
+        writer.Write(irq);
+        opm.SaveState(writer);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        Enabled = reader.ReadBoolean();
+        var loadedClockHz = reader.ReadInt32();
+        SetChipClock(loadedClockHz);
+        for (var i = 0; i < registerWritten.Length; i++)
+        {
+            registerWritten[i] = reader.ReadBoolean();
+        }
+
+        reader.ReadExactly(registerData);
+        address = reader.ReadByte();
+        chipClockAccum = reader.ReadInt64();
+        nativeClockAccum = reader.ReadInt32();
+        prevLeft = reader.ReadInt32();
+        prevRight = reader.ReadInt32();
+        currLeft = reader.ReadInt32();
+        currRight = reader.ReadInt32();
+        busyStartTState = reader.ReadInt64();
+        busy = reader.ReadBoolean();
+        irq = reader.ReadBoolean();
+        opm.LoadState(reader);
+    }
 }

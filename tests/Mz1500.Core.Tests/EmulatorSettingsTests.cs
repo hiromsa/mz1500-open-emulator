@@ -31,6 +31,10 @@ public class EmulatorSettingsTests
             Assert.True(settings.CmosRamEnabled);
             Assert.Equal(0, settings.JoystickPort1Device);
             Assert.Equal(60, settings.FfmpegFramerate);
+            Assert.True(settings.RewindEnabled);
+            Assert.Equal(5, settings.RewindIntervalFrames);
+            Assert.Equal(60, settings.RewindMaxSeconds);
+            Assert.True(settings.RewindAutoResumeOnRelease);
         }
         finally
         {
@@ -85,7 +89,11 @@ public class EmulatorSettingsTests
                 FfmpegPath = @"C:\tools\ffmpeg.exe",
                 FfmpegFramerate = 30,
                 FfmpegRecordCrtFilter = true,
-                SettingsSelectedTab = 3,
+                RewindEnabled = false,
+                RewindIntervalFrames = 10,
+                RewindMaxSeconds = 120,
+                RewindAutoResumeOnRelease = false,
+                SettingsSelectedTab = 5,
             };
             original.Save();
 
@@ -128,7 +136,11 @@ public class EmulatorSettingsTests
             Assert.Equal(@"C:\tools\ffmpeg.exe", loaded.FfmpegPath);
             Assert.Equal(30, loaded.FfmpegFramerate);
             Assert.True(loaded.FfmpegRecordCrtFilter);
-            Assert.Equal(3, loaded.SettingsSelectedTab);
+            Assert.False(loaded.RewindEnabled);
+            Assert.Equal(10, loaded.RewindIntervalFrames);
+            Assert.Equal(120, loaded.RewindMaxSeconds);
+            Assert.False(loaded.RewindAutoResumeOnRelease);
+            Assert.Equal(5, loaded.SettingsSelectedTab);
         }
         finally
         {

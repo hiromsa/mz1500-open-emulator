@@ -73,4 +73,16 @@ public sealed class VideoWaitController(Mz1500Memory memory)
             cpu.AddTStates(target - elapsed);
         }
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(vramReleaseTStates);
+        writer.Write(pcgReleaseTStates);
+    }
+
+    internal void LoadState(BinaryReader writer)
+    {
+        vramReleaseTStates = writer.ReadInt64();
+        pcgReleaseTStates = writer.ReadInt64();
+    }
 }

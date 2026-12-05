@@ -492,4 +492,71 @@ public sealed class QuickDisk
     private void RegisterEndEvent() => endEventT = currentT + EndPeriodSeconds * cpuClockHz;
 
     private void CancelEndEvent() => endEventT = -1;
+
+    internal State.QuickDiskMediaSnapshot CaptureMediaSnapshot(State.QuickDiskMediaSnapshot? previous)
+    {
+        if (!IsInserted)
+        {
+            return State.QuickDiskMediaSnapshot.Empty;
+        }
+
+        if (previous is not null &&
+            previous.IsInserted &&
+            previous.BufferVersion == Image.BufferVersion &&
+            previous.IsProtected == IsProtected &&
+            string.Equals(previous.FilePath, FilePath, StringComparison.Ordinal))
+        {
+            return previous;
+        }
+
+        return Image.CaptureSnapshot(FilePath, IsInserted, IsProtected);
+    }
+
+    internal void RestoreMediaSnapshot(State.QuickDiskMediaSnapshot snapshot)
+    {
+        // Note: Do not call CloseDisk() here; restoring state must not overwrite files on disk
+        // or re-trigger SIO DCD/CTS interrupt edges (Z80Sio state is restored directly).
+        Image.RestoreSnapshot(snapshot);
+        FilePath = snapshot.FilePath;
+        IsInserted = snapshot.IsInserted;
+        IsProtected = snapshot.IsProtected;
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(currentT);
+        writer.Write(restoreEventT);
+        writer.Write(endEventT);
+        writer.Write(bufferPtr);
+        writer.Write(writePtr);
+        writer.Write(firstData);
+        writer.Write(sendBreak);
+        writer.Write(wrga);
+        writer.Write(mton);
+        writer.Write(sync);
+        writer.Write(motorOn);
+        writer.Write(accessed);
+        writer.Write(IsInserted);
+        writer.Write(IsProtected);
+        writer.Write(IsHome);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        currentT = reader.ReadDouble();
+        restoreEventT = reader.ReadDouble();
+        endEventT = reader.ReadDouble();
+        bufferPtr = reader.ReadInt32();
+        writePtr = reader.ReadInt32();
+        firstData = reader.ReadBoolean();
+        sendBreak = reader.ReadBoolean();
+        wrga = reader.ReadBoolean();
+        mton = reader.ReadBoolean();
+        sync = reader.ReadBoolean();
+        motorOn = reader.ReadBoolean();
+        accessed = reader.ReadBoolean();
+        IsInserted = reader.ReadBoolean();
+        IsProtected = reader.ReadBoolean();
+        IsHome = reader.ReadBoolean();
+    }
 }

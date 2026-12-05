@@ -338,6 +338,64 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+
+            <!-- 6. State / Rewind Tab -->
+            <TabItem Header="State &amp; Rewind">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Rewind &amp; Step Forward" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="Records rolling machine snapshots in memory so you can step backward (F8) before mistakes and step forward (F10) if you rewound too far."
+                                           FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+
+                                <CheckBox x:Name="RewindEnabledCheckBox" Content="Enable rewind history"
+                                          IsCheckedChanged="OnRewindOptionsChanged"/>
+
+                                <Grid ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock Text="Snapshot interval:" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="RewindIntervalComboBox" Grid.Column="1" Width="220" SelectionChanged="OnRewindOptionsChanged">
+                                        <ComboBoxItem Content="Every 1 frame (~17 ms)"/>
+                                        <ComboBoxItem Content="Every 3 frames (~50 ms)"/>
+                                        <ComboBoxItem Content="Every 5 frames (~83 ms, default)"/>
+                                        <ComboBoxItem Content="Every 10 frames (~167 ms)"/>
+                                        <ComboBoxItem Content="Every 15 frames (~250 ms)"/>
+                                    </ComboBox>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*" Margin="24,0,0,0">
+                                    <TextBlock Text="History window:" VerticalAlignment="Center" Width="130"/>
+                                    <ComboBox x:Name="RewindDurationComboBox" Grid.Column="1" Width="220" SelectionChanged="OnRewindOptionsChanged">
+                                        <ComboBoxItem Content="15 seconds"/>
+                                        <ComboBoxItem Content="30 seconds"/>
+                                        <ComboBoxItem Content="60 seconds (default)"/>
+                                        <ComboBoxItem Content="120 seconds"/>
+                                    </ComboBox>
+                                </Grid>
+
+                                <StackPanel Margin="24,4,0,0" Spacing="6">
+                                    <TextBlock Text="When rewind key (F8 / F10) is released:" FontSize="12" Opacity="0.85"/>
+                                    <RadioButton x:Name="RewindResumeOnReleaseRadio"
+                                                 Content="Resume gameplay immediately (default)"
+                                                 GroupName="RewindReleaseBehavior"
+                                                 IsCheckedChanged="OnRewindOptionsChanged"/>
+                                    <RadioButton x:Name="RewindStayPausedRadio"
+                                                 Content="Stay paused for fine adjustment (resume with Ctrl+P)"
+                                                 GroupName="RewindReleaseBehavior"
+                                                 IsCheckedChanged="OnRewindOptionsChanged"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                    <TextBlock x:Name="RewindStatsText" Text="" VerticalAlignment="Center" FontSize="12" Opacity="0.75"/>
+                                    <Button x:Name="ClearRewindButton" Content="Clear History" Click="OnClearRewindHistoryClick"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
 
         <!-- Bottom Action Bar -->

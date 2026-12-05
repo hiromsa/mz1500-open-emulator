@@ -83,4 +83,48 @@ public sealed class KeyboardAutoTyper
             framesUntilRelease = PressFrames;
         }
     }
+
+    private const int MaxSerializedKeys = 64;
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(pressedKey);
+        writer.Write(framesUntilRelease);
+        writer.Write(framesUntilNextPress);
+        var count = Math.Min(pendingKeys.Count, MaxSerializedKeys);
+        writer.Write(count);
+        var index = 0;
+        foreach (var key in pendingKeys)
+        {
+            if (index >= MaxSerializedKeys)
+            {
+                break;
+            }
+
+            writer.Write(key);
+            index++;
+        }
+
+        for (; index < MaxSerializedKeys; index++)
+        {
+            writer.Write(0);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        pressedKey = reader.ReadInt32();
+        framesUntilRelease = reader.ReadInt32();
+        framesUntilNextPress = reader.ReadInt32();
+        var count = Math.Clamp(reader.ReadInt32(), 0, MaxSerializedKeys);
+        pendingKeys.Clear();
+        for (var i = 0; i < MaxSerializedKeys; i++)
+        {
+            var key = reader.ReadInt32();
+            if (i < count)
+            {
+                pendingKeys.Enqueue(key);
+            }
+        }
+    }
 }

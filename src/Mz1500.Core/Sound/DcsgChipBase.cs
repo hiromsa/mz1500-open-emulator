@@ -223,4 +223,42 @@ public abstract class DcsgChipBase : ISoundChip
         public int Volume;
         public bool Signal;
     }
+
+    internal virtual void SaveState(BinaryWriter writer)
+    {
+        for (var i = 0; i < Registers.Length; i++)
+        {
+            writer.Write(Registers[i]);
+        }
+
+        writer.Write(LatchIndex);
+        writer.Write(NoiseGenerator);
+        foreach (var ch in Channels)
+        {
+            writer.Write(ch.Count);
+            writer.Write(ch.Period);
+            writer.Write(ch.Volume);
+            writer.Write(ch.Signal);
+        }
+    }
+
+    internal virtual void LoadState(BinaryReader reader)
+    {
+        for (var i = 0; i < Registers.Length; i++)
+        {
+            Registers[i] = reader.ReadUInt16();
+        }
+
+        LatchIndex = reader.ReadInt32();
+        NoiseGenerator = reader.ReadUInt32();
+        foreach (var ch in Channels)
+        {
+            ch.Count = reader.ReadInt32();
+            ch.Period = reader.ReadInt32();
+            ch.Volume = reader.ReadInt32();
+            ch.Signal = reader.ReadBoolean();
+        }
+
+        OnStateCopied();
+    }
 }

@@ -23,7 +23,10 @@ public sealed class DataRecorder(double cpuClockHz)
 
     private readonly double samplePeriodT = cpuClockHz / SampleRate;
 
+    private byte[] sourceMztImage = [];
     private byte[] waveform = [];
+    private int tapeVersion = 1;
+    private int recordingVersion = 1;
     private int position;
     private bool playing;
     private bool remote;
@@ -31,6 +34,9 @@ public sealed class DataRecorder(double cpuClockHz)
     private bool trigger;
     private double currentT;
     private double nextSampleT = -1;
+
+    /// <summary>File path of the currently loaded tape image, if loaded from a file.</summary>
+    public string? FilePath { get; private set; }
 
     /// <summary>True while the tape motor runs (drives 8255 port C bit 4).</summary>
     public bool IsRemote => remote;
@@ -89,24 +95,35 @@ public sealed class DataRecorder(double cpuClockHz)
     /// Loads a .mzt tape image and builds the playback waveform. An already
     /// loaded tape is replaced; the playback position resets to the beginning.
     /// </summary>
-    public void OpenTape(byte[] mztImage)
+    public void OpenTape(byte[] mztImage) => OpenTape(mztImage, filePath: null);
+
+    /// <summary>
+    /// Loads a .mzt tape image with an optional source file path and builds the playback waveform.
+    /// </summary>
+    public void OpenTape(byte[] mztImage, string? filePath)
     {
+        sourceMztImage = mztImage.ToArray();
+        FilePath = filePath;
         waveform = BuildWaveform(mztImage);
         position = 0;
         SetEarSignal(false);
         playing = waveform.Length > 0;
+        tapeVersion++;
         UpdateEvent();
     }
 
     /// <summary>Loads a .mzt tape image file.</summary>
-    public void OpenTape(string path) => OpenTape(File.ReadAllBytes(path));
+    public void OpenTape(string path) => OpenTape(File.ReadAllBytes(path), path);
 
     /// <summary>Removes the tape image.</summary>
     public void CloseTape()
     {
+        sourceMztImage = [];
+        FilePath = null;
         waveform = [];
         position = 0;
         playing = false;
+        tapeVersion++;
         SetEarSignal(false);
         UpdateEvent();
     }
@@ -148,6 +165,7 @@ public sealed class DataRecorder(double cpuClockHz)
         RecordedFileCount = 0;
         pendingHeader = null;
         ResetRecorderDecoder();
+        recordingVersion++;
     }
 
     /// <summary>
@@ -193,6 +211,7 @@ public sealed class DataRecorder(double cpuClockHz)
         expectedBlockBytes = 0;
         skipCopy2 = false;
         recordBuffer.Clear();
+        recordingVersion++;
     }
 
     private void ProcessRecordedBit(bool bit)
@@ -252,6 +271,7 @@ public sealed class DataRecorder(double cpuClockHz)
 
                 byteBitPhase = 0;
                 recordBuffer.Add((byte)currentByte);
+                recordingVersion++;
                 if (recordBuffer.Count >= expectedBlockBytes + 2)
                 {
                     CompleteRecordedBlock();
@@ -267,6 +287,7 @@ public sealed class DataRecorder(double cpuClockHz)
         byteBitPhase = 0;
         currentByte = 0;
         recordPhase = RecordPhase.ReadBytes;
+        recordingVersion++;
     }
 
     private void CompleteRecordedBlock()
@@ -331,6 +352,7 @@ public sealed class DataRecorder(double cpuClockHz)
         pendingHeader = null;
         recordPhase = RecordPhase.SeekPreamble;
         preambleOnes = 0;
+        recordingVersion++;
     }
 
     /// <summary>Sets the motor remote signal (also used by the UI play/stop buttons).</summary>
@@ -493,5 +515,94 @@ public sealed class DataRecorder(double cpuClockHz)
         }
 
         return buffer.ToArray();
+    }
+
+    internal State.TapeMediaSnapshot CaptureMediaSnapshot(State.TapeMediaSnapshot? previous)
+    {
+        if (previous is not null &&
+            previous.TapeVersion == tapeVersion &&
+            previous.RecordingVersion == recordingVersion)
+        {
+            return previous;
+        }
+
+        return new State.TapeMediaSnapshot(
+            tapeVersion,
+            recordingVersion,
+            FilePath,
+            sourceMztImage,
+            waveform,
+            recordedStream.ToArray(),
+            recordBuffer.ToArray(),
+            pendingHeader?.ToArray());
+    }
+
+    internal void RestoreMediaSnapshot(State.TapeMediaSnapshot snapshot)
+    {
+        if (snapshot.TapeVersion != tapeVersion || snapshot.TapeVersion < 0)
+        {
+            FilePath = snapshot.FilePath;
+            sourceMztImage = snapshot.MztImage.Length > 0 ? snapshot.MztImage.ToArray() : [];
+            waveform = snapshot.Waveform.Length > 0 ? snapshot.Waveform : [];
+            tapeVersion++;
+        }
+
+        if (snapshot.RecordingVersion != recordingVersion || snapshot.RecordingVersion < 0)
+        {
+            recordedStream.SetLength(0);
+            if (snapshot.RecordedBytes.Length > 0)
+            {
+                recordedStream.Write(snapshot.RecordedBytes, 0, snapshot.RecordedBytes.Length);
+            }
+
+            recordBuffer.Clear();
+            if (snapshot.RecordBuffer.Length > 0)
+            {
+                recordBuffer.AddRange(snapshot.RecordBuffer);
+            }
+
+            pendingHeader = snapshot.PendingHeader?.ToArray();
+            recordingVersion++;
+        }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(position);
+        writer.Write(playing);
+        writer.Write(remote);
+        writer.Write(earSignal);
+        writer.Write(trigger);
+        writer.Write(currentT);
+        writer.Write(nextSampleT);
+        writer.Write((int)recordPhase);
+        writer.Write(micSignal);
+        writer.Write(micRiseT);
+        writer.Write(preambleOnes);
+        writer.Write(byteBitPhase);
+        writer.Write(currentByte);
+        writer.Write(expectedBlockBytes);
+        writer.Write(skipCopy2);
+        writer.Write(RecordedFileCount);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        position = reader.ReadInt32();
+        playing = reader.ReadBoolean();
+        remote = reader.ReadBoolean();
+        earSignal = reader.ReadBoolean();
+        trigger = reader.ReadBoolean();
+        currentT = reader.ReadDouble();
+        nextSampleT = reader.ReadDouble();
+        recordPhase = (RecordPhase)reader.ReadInt32();
+        micSignal = reader.ReadBoolean();
+        micRiseT = reader.ReadDouble();
+        preambleOnes = reader.ReadInt32();
+        byteBitPhase = reader.ReadInt32();
+        currentByte = reader.ReadInt32();
+        expectedBlockBytes = reader.ReadInt32();
+        skipCopy2 = reader.ReadBoolean();
+        RecordedFileCount = reader.ReadInt32();
     }
 }

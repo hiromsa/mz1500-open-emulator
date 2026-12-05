@@ -1,4 +1,5 @@
 using Mz1500.Core.Io;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Memory;
 
@@ -44,5 +45,17 @@ public sealed class RamFileBoard(Func<byte> getHighAddressByte) : IIoPortDevice
         {
             memory[addressCounter++] = value;
         }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(addressCounter);
+        writer.Write(memory);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        addressCounter = reader.ReadUInt16();
+        reader.ReadExactly(memory);
     }
 }

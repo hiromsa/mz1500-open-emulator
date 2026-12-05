@@ -1611,4 +1611,133 @@ public sealed class Mb8876Fdc
             DrqChanged?.Invoke(value);
         }
     }
+
+    internal State.FloppyMediaSnapshot[] CaptureMediaSnapshots(State.FloppyMediaSnapshot[]? previous)
+    {
+        var result = new State.FloppyMediaSnapshot[MaxDrive];
+        for (var i = 0; i < MaxDrive; i++)
+        {
+            result[i] = disks[i].CaptureMediaSnapshot(previous is { Length: MaxDrive } ? previous[i] : null);
+        }
+
+        return result;
+    }
+
+    internal void RestoreMediaSnapshots(State.FloppyMediaSnapshot[] snapshots)
+    {
+        for (var i = 0; i < MaxDrive && i < snapshots.Length; i++)
+        {
+            disks[i].RestoreMediaSnapshot(snapshots[i]);
+        }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(currentT);
+        for (var i = 0; i < EventCount; i++)
+        {
+            writer.Write(eventT[i]);
+            writer.Write(eventCmd[i]);
+        }
+
+        writer.Write(status);
+        writer.Write(statusTmp);
+        writer.Write(cmdreg);
+        writer.Write(cmdregTmp);
+        writer.Write(trkreg);
+        writer.Write(secreg);
+        writer.Write(datareg);
+        writer.Write(drvreg);
+        writer.Write(sidereg);
+        writer.Write(cmdtype);
+        writer.Write(nowSearch);
+        writer.Write(nowSeek);
+        writer.Write(sectorChanged);
+        writer.Write(noCommand);
+        writer.Write(seekTrack);
+        writer.Write(seekDirectionOut);
+        writer.Write(motorOn);
+        writer.Write(irqActive);
+        writer.Write(drqActive);
+        writer.Write(prevDrqClockT);
+
+        foreach (var d in drives)
+        {
+            writer.Write(d.Track);
+            writer.Write(d.Index);
+            writer.Write(d.Access);
+            writer.Write(d.HeadLoad);
+            writer.Write(d.IdWritten);
+            writer.Write(d.SectorFound);
+            writer.Write(d.SectorLength);
+            writer.Write(d.SectorIndex);
+            writer.Write(d.Side);
+            writer.Write(d.SideChanged);
+            writer.Write(d.CurPosition);
+            writer.Write(d.NextTransPosition);
+            writer.Write(d.BytesBefore2ndDrq);
+            writer.Write(d.NextAm1Position);
+            writer.Write(d.PrevClockT);
+        }
+
+        foreach (var disk in disks)
+        {
+            disk.SaveDynamicState(writer);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        currentT = reader.ReadDouble();
+        for (var i = 0; i < EventCount; i++)
+        {
+            eventT[i] = reader.ReadDouble();
+            eventCmd[i] = reader.ReadInt32();
+        }
+
+        status = reader.ReadByte();
+        statusTmp = reader.ReadByte();
+        cmdreg = reader.ReadByte();
+        cmdregTmp = reader.ReadByte();
+        trkreg = reader.ReadByte();
+        secreg = reader.ReadByte();
+        datareg = reader.ReadByte();
+        drvreg = reader.ReadInt32();
+        sidereg = reader.ReadInt32();
+        cmdtype = reader.ReadByte();
+        nowSearch = reader.ReadBoolean();
+        nowSeek = reader.ReadBoolean();
+        sectorChanged = reader.ReadBoolean();
+        noCommand = reader.ReadInt32();
+        seekTrack = reader.ReadInt32();
+        seekDirectionOut = reader.ReadBoolean();
+        motorOn = reader.ReadBoolean();
+        irqActive = reader.ReadBoolean();
+        drqActive = reader.ReadBoolean();
+        prevDrqClockT = reader.ReadDouble();
+
+        foreach (var d in drives)
+        {
+            d.Track = reader.ReadInt32();
+            d.Index = reader.ReadInt32();
+            d.Access = reader.ReadBoolean();
+            d.HeadLoad = reader.ReadBoolean();
+            d.IdWritten = reader.ReadBoolean();
+            d.SectorFound = reader.ReadBoolean();
+            d.SectorLength = reader.ReadInt32();
+            d.SectorIndex = reader.ReadInt32();
+            d.Side = reader.ReadInt32();
+            d.SideChanged = reader.ReadBoolean();
+            d.CurPosition = reader.ReadInt32();
+            d.NextTransPosition = reader.ReadInt32();
+            d.BytesBefore2ndDrq = reader.ReadInt32();
+            d.NextAm1Position = reader.ReadInt32();
+            d.PrevClockT = reader.ReadDouble();
+        }
+
+        foreach (var disk in disks)
+        {
+            disk.LoadDynamicState(reader);
+        }
+    }
 }

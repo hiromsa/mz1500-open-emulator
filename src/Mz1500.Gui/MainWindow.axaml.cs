@@ -128,6 +128,7 @@ public partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DropEvent, OnWindowDrop);
 
+        InitializeStateAndRewind();
         Loaded += OnLoaded;
     }
 
@@ -170,6 +171,7 @@ public partial class MainWindow : Window
         {
             machine.LoadRoms(romDirectory);
             machine.Reset();
+            runner.Rewind.ResetToCurrent(machine);
         });
         audio?.Start();
         runner.Start();
@@ -198,6 +200,29 @@ public partial class MainWindow : Window
             ResetMachine();
             args.Handled = true;
             return;
+        }
+
+        if (args.KeyModifiers == KeyModifiers.None)
+        {
+            switch (args.Key)
+            {
+                case Key.F6:
+                    QuickSaveState();
+                    args.Handled = true;
+                    return;
+                case Key.F7:
+                    QuickLoadState();
+                    args.Handled = true;
+                    return;
+                case Key.F8:
+                    HandleRewindKeyDown();
+                    args.Handled = true;
+                    return;
+                case Key.F10:
+                    HandleForwardKeyDown();
+                    args.Handled = true;
+                    return;
+            }
         }
 
         // host level window shortcuts (not forwarded to the machine)
@@ -269,6 +294,20 @@ public partial class MainWindow : Window
 
     private void OnHostKeyUp(object? sender, KeyEventArgs args)
     {
+        if (args.Key == Key.F8)
+        {
+            HandleRewindKeyUp();
+            args.Handled = true;
+            return;
+        }
+
+        if (args.Key == Key.F10)
+        {
+            HandleForwardKeyUp();
+            args.Handled = true;
+            return;
+        }
+
         if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
         {
             runner.Post(() => machine.Keyboard.SetKey(code, false));
@@ -535,6 +574,12 @@ public partial class MainWindow : Window
 
     private void SetPaused(bool paused)
     {
+        rewindHoldTimer.Stop();
+        rewindHoldDirection = 0;
+        isRewindKeyDown = false;
+        isForwardKeyDown = false;
+        isRewindSessionActive = false;
+
         runner.Paused = paused;
         PauseMenuItem.IsChecked = paused;
         if (paused)
@@ -836,6 +881,8 @@ public partial class MainWindow : Window
         fdHistories[drive].Add(path);
         fdHistories[drive].Save();
         RefreshFloppyMenus(drive);
+        sessionTracker.OnMediaInserted(path);
+        RefreshStateMenus();
 
         var disk = machine.FloppyController.GetDisk(drive);
         var banks = FloppyDiskImage.GetBanks(path);
@@ -1104,6 +1151,8 @@ public partial class MainWindow : Window
         qdHistory.Save();
         RebuildQdHistoryMenu();
         RefreshQdMenuState();
+        sessionTracker.OnMediaInserted(path);
+        RefreshStateMenus();
         StatusText.Text = $"Quick disk inserted: {Path.GetFileName(path)}";
     }
 
@@ -1323,6 +1372,8 @@ public partial class MainWindow : Window
             }
 
             ResetMachine();
+            sessionTracker.OnMediaBooted(path);
+            RefreshStateMenus();
             StatusText.Text = $"FD1 inserted: {Path.GetFileName(path)} (auto boot)";
             return;
         }
@@ -1337,6 +1388,8 @@ public partial class MainWindow : Window
 
             ResetMachine();
             InsertTapeFile(path, sendAutoKey: settings.TapeAutoKeyEnabled);
+            sessionTracker.OnMediaBooted(path);
+            RefreshStateMenus();
             StatusText.Text = $"Tape inserted: {Path.GetFileName(path)} (CMT)";
             return;
         }
@@ -1348,6 +1401,8 @@ public partial class MainWindow : Window
         }
 
         ResetMachine();
+        sessionTracker.OnMediaBooted(path);
+        RefreshStateMenus();
         StatusText.Text = $"Quick disk inserted: {Path.GetFileName(path)} (auto boot)";
     }
 
@@ -1425,6 +1480,8 @@ public partial class MainWindow : Window
                 }
             }
         });
+        sessionTracker.OnMediaInserted(path);
+        RefreshStateMenus();
         StatusText.Text = $"Tape inserted: {Path.GetFileName(path)}";
     }
 
@@ -1517,7 +1574,15 @@ public partial class MainWindow : Window
 
     private void ResetMachine()
     {
-        runner.Invoke(machine.Reset);
+        ReleaseRewindHoldKeys();
+        isRewindSessionActive = false;
+        runner.Invoke(() =>
+        {
+            machine.Reset();
+            runner.Rewind.ResetToCurrent(machine);
+        });
+        sessionTracker.OnMachineReset(machine);
+        RefreshStateMenus();
         StatusText.Text = "Reset";
     }
 

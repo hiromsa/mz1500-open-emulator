@@ -205,4 +205,42 @@ public sealed class Pcm1Bit(
 
         integratedT = tState;
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(samplesRendered);
+        writer.Write(integratedT);
+        writer.Write(positiveT);
+        writer.Write(negativeT);
+        writer.Write(lastSignalChangeT);
+        writer.Write(lastLevelLeft);
+        writer.Write(lastLevelRight);
+        writer.Write(signal);
+        writer.Write(SignalChanges);
+        writer.Write(prevDcInputLeft);
+        writer.Write(prevDcOutputLeft);
+        writer.Write(prevDcInputRight);
+        writer.Write(prevDcOutputRight);
+        writer.Write(lpfLeft);
+        writer.Write(lpfRight);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        samplesRendered = reader.ReadInt64();
+        integratedT = reader.ReadDouble();
+        positiveT = reader.ReadDouble();
+        negativeT = reader.ReadDouble();
+        lastSignalChangeT = reader.ReadDouble();
+        lastLevelLeft = reader.ReadInt32();
+        lastLevelRight = reader.ReadInt32();
+        signal = reader.ReadBoolean();
+        SignalChanges = reader.ReadInt64();
+        prevDcInputLeft = reader.ReadDouble();
+        prevDcOutputLeft = reader.ReadDouble();
+        prevDcInputRight = reader.ReadDouble();
+        prevDcOutputRight = reader.ReadDouble();
+        lpfLeft = reader.ReadDouble();
+        lpfRight = reader.ReadDouble();
+    }
 }

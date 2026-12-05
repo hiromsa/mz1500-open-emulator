@@ -1,3 +1,5 @@
+using Mz1500.Core.State;
+
 namespace Mz1500.Core.Memory;
 
 /// <summary>
@@ -227,5 +229,23 @@ public sealed class Mz1500Memory
                 Banks &= ~MemoryBankFlags.Pcg;
                 break;
         }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write((int)Banks);
+        writer.Write(PcgBank);
+        writer.Write(ram);
+        writer.Write(vram);
+        writer.Write(pcgRam);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        Banks = (MemoryBankFlags)reader.ReadInt32();
+        PcgBank = reader.ReadInt32();
+        reader.ReadExactly(ram);
+        reader.ReadExactly(vram);
+        reader.ReadExactly(pcgRam);
     }
 }

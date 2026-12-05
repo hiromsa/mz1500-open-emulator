@@ -168,4 +168,20 @@ public sealed class WavetableDcsg(
         var frequency = ClockHz / (32.0 * Channels[channel].Period);
         phaseSteps[channel] = unchecked((uint)(frequency / sampleRateHz * 4294967296.0 + 0.5));
     }
+
+    internal void SavePhases(BinaryWriter writer)
+    {
+        for (var i = 0; i < phases.Length; i++)
+        {
+            writer.Write(phases[i]);
+        }
+    }
+
+    internal void LoadPhases(BinaryReader reader)
+    {
+        for (var i = 0; i < phases.Length; i++)
+        {
+            phases[i] = reader.ReadUInt32();
+        }
+    }
 }

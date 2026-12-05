@@ -43,7 +43,7 @@ public partial class SettingsWindow : Window
         loading = true;
 
         // Restore tab position
-        SettingsTabControl.SelectedIndex = Math.Clamp(settings.SettingsSelectedTab, 0, 4);
+        SettingsTabControl.SelectedIndex = Math.Clamp(settings.SettingsSelectedTab, 0, 5);
 
         // System
         RomPathTextBox.Text = settings.RomDirectory ?? string.Empty;
@@ -97,6 +97,27 @@ public partial class SettingsWindow : Window
         FfmpegFpsComboBox.SelectedIndex = settings.FfmpegFramerate == 30 ? 1 : 0;
         FfmpegScaleComboBox.SelectedIndex = Math.Clamp(settings.FfmpegScalePercent / 50 - 2, 0, 6);
         FfmpegRecordCrtCheckBox.IsChecked = settings.FfmpegRecordCrtFilter;
+
+        // State & Rewind
+        RewindEnabledCheckBox.IsChecked = settings.RewindEnabled;
+        RewindIntervalComboBox.SelectedIndex = settings.RewindIntervalFrames switch
+        {
+            1 => 0,
+            3 => 1,
+            10 => 3,
+            15 => 4,
+            _ => 2,
+        };
+        RewindDurationComboBox.SelectedIndex = settings.RewindMaxSeconds switch
+        {
+            15 => 0,
+            30 => 1,
+            120 => 3,
+            _ => 2,
+        };
+        RewindResumeOnReleaseRadio.IsChecked = settings.RewindAutoResumeOnRelease;
+        RewindStayPausedRadio.IsChecked = !settings.RewindAutoResumeOnRelease;
+        UpdateRewindControls();
 
         UpdateVolumeLabels();
         UpdateDcsgStyleControls();
@@ -471,6 +492,71 @@ public partial class SettingsWindow : Window
             settings.FfmpegPath = path;
             settings.Save();
         }
+    }
+
+    // --- State & Rewind tab handlers -----------------------------------------
+
+    private void OnRewindOptionsChanged(object? sender, RoutedEventArgs args)
+    {
+        UpdateRewindControls();
+        if (loading)
+        {
+            return;
+        }
+
+        var enabled = RewindEnabledCheckBox.IsChecked == true;
+        var interval = RewindIntervalComboBox.SelectedIndex switch
+        {
+            0 => 1,
+            1 => 3,
+            3 => 10,
+            4 => 15,
+            _ => 5,
+        };
+        var duration = RewindDurationComboBox.SelectedIndex switch
+        {
+            0 => 15,
+            1 => 30,
+            3 => 120,
+            _ => 60,
+        };
+        var autoResume = RewindResumeOnReleaseRadio.IsChecked == true;
+
+        settings.RewindEnabled = enabled;
+        settings.RewindIntervalFrames = interval;
+        settings.RewindMaxSeconds = duration;
+        settings.RewindAutoResumeOnRelease = autoResume;
+        settings.Save();
+
+        runner.Invoke(() =>
+        {
+            runner.Rewind.Enabled = enabled;
+            runner.Rewind.IntervalFrames = interval;
+            runner.Rewind.MaxDurationSeconds = duration;
+        });
+
+        UpdateRewindControls();
+    }
+
+    private void OnClearRewindHistoryClick(object? sender, RoutedEventArgs args)
+    {
+        runner.Invoke(() => runner.Rewind.ResetToCurrent(machine));
+        UpdateRewindControls();
+    }
+
+    private void UpdateRewindControls()
+    {
+        var enabled = RewindEnabledCheckBox.IsChecked == true;
+        RewindIntervalComboBox.IsEnabled = enabled;
+        RewindDurationComboBox.IsEnabled = enabled;
+        RewindResumeOnReleaseRadio.IsEnabled = enabled;
+        RewindStayPausedRadio.IsEnabled = enabled;
+        ClearRewindButton.IsEnabled = enabled;
+
+        var mb = runner.Rewind.EstimatedMemoryBytes / (1024.0 * 1024.0);
+        RewindStatsText.Text = enabled
+            ? $"Buffered: {runner.Rewind.Count} / {runner.Rewind.MaxEntries} snapshots ({mb:F1} MB)"
+            : "Rewind history disabled";
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs args) => Close();

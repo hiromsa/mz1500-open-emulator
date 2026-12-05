@@ -1,4 +1,5 @@
 using Mz1500.Core.Io;
+using Mz1500.Core.State;
 
 namespace Mz1500.Core.Memory;
 
@@ -95,5 +96,19 @@ public sealed class CmosRamBoard : IIoPortDevice
                 addressCounter = (ushort)((addressCounter + 1) & AddressMask);
                 break;
         }
+    }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(Enabled);
+        writer.Write(addressCounter);
+        writer.Write(memory);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        Enabled = reader.ReadBoolean();
+        addressCounter = reader.ReadUInt16();
+        reader.ReadExactly(memory);
     }
 }

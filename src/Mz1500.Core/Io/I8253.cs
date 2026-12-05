@@ -404,4 +404,56 @@ public sealed class I8253(double channel0ClockHz, double cpuClockHz) : IMemoryMa
             Out = true;
         }
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(lastTState);
+        writer.Write(clockAccumulator);
+        writer.Write(knownT);
+        writer.Write(currentPulseT);
+        foreach (var counter in counters)
+        {
+            writer.Write(counter.ControlRegister);
+            writer.Write(counter.Mode);
+            writer.Write(counter.CountRegister);
+            writer.Write(counter.Count);
+            writer.Write(counter.DelayClocks);
+            writer.Write(counter.Latch);
+            writer.Write(counter.CountLatched);
+            writer.Write(counter.LowReadPending);
+            writer.Write(counter.HighReadPending);
+            writer.Write(counter.LowWritePending);
+            writer.Write(counter.HighWritePending);
+            writer.Write(counter.Started);
+            writer.Write(counter.Gate);
+            writer.Write(counter.PrevClockLine);
+            writer.Write(counter.Out);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        lastTState = reader.ReadInt64();
+        clockAccumulator = reader.ReadDouble();
+        knownT = reader.ReadDouble();
+        currentPulseT = reader.ReadDouble();
+        foreach (var counter in counters)
+        {
+            counter.ControlRegister = reader.ReadByte();
+            counter.Mode = reader.ReadInt32();
+            counter.CountRegister = reader.ReadUInt16();
+            counter.Count = reader.ReadInt32();
+            counter.DelayClocks = reader.ReadInt32();
+            counter.Latch = reader.ReadUInt16();
+            counter.CountLatched = reader.ReadBoolean();
+            counter.LowReadPending = reader.ReadBoolean();
+            counter.HighReadPending = reader.ReadBoolean();
+            counter.LowWritePending = reader.ReadBoolean();
+            counter.HighWritePending = reader.ReadBoolean();
+            counter.Started = reader.ReadBoolean();
+            counter.Gate = reader.ReadBoolean();
+            counter.PrevClockLine = reader.ReadBoolean();
+            counter.Out = reader.ReadBoolean();
+        }
+    }
 }

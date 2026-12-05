@@ -220,4 +220,42 @@ public sealed class Z80Pio : IIoPortDevice
             InputRegister = 0;
         }
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        foreach (var port in ports)
+        {
+            writer.Write(port.Mode);
+            writer.Write(port.Direction);
+            writer.Write(port.Mask);
+            writer.Write(port.Vector);
+            writer.Write(port.InterruptControl);
+            writer.Write(port.SetDirectionPending);
+            writer.Write(port.SetMaskPending);
+            writer.Write(port.InterruptEnabled);
+            writer.Write(port.InterruptEnabledTemp);
+            writer.Write(port.InterruptRequested);
+            writer.Write(port.OutputRegister);
+            writer.Write(port.InputRegister);
+        }
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        foreach (var port in ports)
+        {
+            port.Mode = reader.ReadByte();
+            port.Direction = reader.ReadByte();
+            port.Mask = reader.ReadByte();
+            port.Vector = reader.ReadByte();
+            port.InterruptControl = reader.ReadByte();
+            port.SetDirectionPending = reader.ReadBoolean();
+            port.SetMaskPending = reader.ReadBoolean();
+            port.InterruptEnabled = reader.ReadBoolean();
+            port.InterruptEnabledTemp = reader.ReadBoolean();
+            port.InterruptRequested = reader.ReadBoolean();
+            port.OutputRegister = reader.ReadByte();
+            port.InputRegister = reader.ReadByte();
+        }
+    }
 }

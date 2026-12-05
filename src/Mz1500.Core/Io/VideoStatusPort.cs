@@ -33,4 +33,16 @@ public sealed class VideoStatusPort : IMemoryMappedDevice
         // Bit 0 gates the 8253 channel 0 counter (BEEP enable).
         Gate0Changed?.Invoke((value & 0x01) != 0);
     }
+
+    internal void SaveState(BinaryWriter writer)
+    {
+        writer.Write(HBlank);
+        writer.Write(Tempo);
+    }
+
+    internal void LoadState(BinaryReader reader)
+    {
+        HBlank = reader.ReadBoolean();
+        Tempo = reader.ReadBoolean();
+    }
 }

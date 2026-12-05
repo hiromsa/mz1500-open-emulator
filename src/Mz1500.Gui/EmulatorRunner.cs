@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Mz1500.Core.Machine;
+using Mz1500.Core.State;
 
 namespace Mz1500.Gui;
 
@@ -23,6 +24,9 @@ public sealed class EmulatorRunner : IDisposable
 
     /// <summary>The emulated machine. Access from the UI thread only through <see cref="Post"/>.</summary>
     public Mz1500Machine Machine { get; }
+
+    /// <summary>Rolling snapshot history supporting rewind and step-forward.</summary>
+    public RewindHistory Rewind { get; } = new();
 
     /// <summary>Incremented after every completed frame; polled by the UI.</summary>
     public long FrameVersion { get; private set; }
@@ -125,6 +129,43 @@ public sealed class EmulatorRunner : IDisposable
         done.Wait(TimeSpan.FromSeconds(2));
     }
 
+    /// <summary>
+    /// Captures the current frame if needed and steps one snapshot backward in rewind history.
+    /// Must be called cleanly via the emulation thread synchronization.
+    /// </summary>
+    public bool RewindStepBackward()
+    {
+        var moved = false;
+        Invoke(() =>
+        {
+            Rewind.CaptureBeforeRewind(Machine);
+            moved = Rewind.StepBackward(Machine);
+            if (moved)
+            {
+                FrameVersion++;
+            }
+        });
+        return moved;
+    }
+
+    /// <summary>Steps one snapshot forward in rewind history (undoing an over-rewind).</summary>
+    public bool RewindStepForward()
+    {
+        var moved = false;
+        Invoke(() =>
+        {
+            moved = Rewind.StepForward(Machine);
+            if (moved)
+            {
+                FrameVersion++;
+            }
+        });
+        return moved;
+    }
+
+    /// <summary>Marks that machine state (e.g. loaded snapshot) changed so the UI refreshes immediately.</summary>
+    public void NotifyStateRestored() => FrameVersion++;
+
     public void Dispose()
     {
         disposed = true;
@@ -164,6 +205,7 @@ public sealed class EmulatorRunner : IDisposable
             lock (gate)
             {
                 Machine.RunFrame();
+                Rewind.OnFrameExecuted(Machine);
             }
 
             FrameExecuted?.Invoke();
