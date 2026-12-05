@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Mz1500.Audio;
 using Mz1500.Core.Capture;
+using Mz1500.Core.Input;
 using Mz1500.Core.Machine;
 using Mz1500.Core.Sound;
 using Mz1500.Core.Storage;
@@ -71,6 +72,12 @@ public partial class MainWindow : Window
     // settings / sound monitor dialogs (non-modal, only one instance at a time)
     private SettingsWindow? settingsWindow;
     private SoundMonitorWindow? soundMonitorWindow;
+    private SoftwareKeyboardWindow? softwareKeyboardWindow;
+
+    // game controller to keyboard mapper
+    private readonly GamepadInputEngine gamepadEngine = new();
+    private readonly GamepadHostActionTracker gamepadHostActions = new();
+    private volatile bool isHostWindowActive;
 
     // parameterless constructor required by the XAML runtime loader (AVLN3001)
     public MainWindow()
@@ -87,6 +94,7 @@ public partial class MainWindow : Window
         {
             FastForwardCondition = () =>
                 settings.TapeFastLoad && machine.DataRecorder.IsRemote && machine.DataRecorder.IsPlaying,
+            BeforeFrame = frame => gamepadEngine.UpdateFrame(machine.Keyboard, frame, isHostWindowActive),
         };
 
         // the audio output may be unavailable (no sound device): run silent then
@@ -102,6 +110,10 @@ public partial class MainWindow : Window
         settings.Load();
         ApplyStoredTheme();
         ApplyStoredHardwareSettings();
+        ApplyGamepadSettings();
+        Activated += (_, _) => isHostWindowActive = true;
+        Deactivated += (_, _) => isHostWindowActive = false;
+        isHostWindowActive = IsActive;
         qdHistory.Load();
         fdHistories[0].Load();
         fdHistories[1].Load();
@@ -284,6 +296,13 @@ public partial class MainWindow : Window
                 args.Handled = true;
                 return;
             }
+
+            if (args.Key == Key.K)
+            {
+                OpenSoftwareKeyboard();
+                args.Handled = true;
+                return;
+            }
         }
 
         if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
@@ -344,6 +363,8 @@ public partial class MainWindow : Window
 
     private void UpdateDisplay()
     {
+        UpdateGamepadHostActions();
+
         if (runner.FrameVersion != displayedFrameVersion)
         {
             displayedFrameVersion = runner.FrameVersion;
@@ -1278,6 +1299,67 @@ public partial class MainWindow : Window
         });
     }
 
+    private void UpdateGamepadHostActions()
+    {
+        var actionMask = gamepadEngine.ReadHostActionMask(isHostWindowActive);
+        var transitions = gamepadHostActions.Update(actionMask);
+
+        if (transitions.TogglePauseTriggered)
+        {
+            TogglePause();
+        }
+        else
+        {
+            if (transitions.PauseTriggered && !runner.Paused)
+            {
+                SetPaused(true);
+            }
+            else if (transitions.ResumeTriggered && runner.Paused)
+            {
+                SetPaused(false);
+            }
+        }
+
+        if (transitions.QuickSaveTriggered)
+        {
+            QuickSaveState();
+        }
+
+        if (transitions.QuickLoadTriggered)
+        {
+            QuickLoadState();
+        }
+
+        if (transitions.RewindPressed)
+        {
+            HandleRewindKeyDown();
+        }
+        else if (transitions.RewindReleased)
+        {
+            HandleRewindKeyUp();
+        }
+
+        if (transitions.ForwardPressed)
+        {
+            HandleForwardKeyDown();
+        }
+        else if (transitions.ForwardReleased)
+        {
+            HandleForwardKeyUp();
+        }
+    }
+
+    private void ApplyGamepadSettings()
+    {
+        gamepadEngine.UpdateConfiguration(
+            settings.GamepadEnabled,
+            settings.GamepadDeviceId,
+            settings.GamepadDeadzonePercent,
+            settings.GamepadRapidFireHz,
+            settings.GamepadAllowBackgroundInput,
+            settings.GetActiveGamepadProfile());
+    }
+
     /// <summary>Opens (or focuses) the non-modal settings dialog.</summary>
     private void OnSettingsClick(object? sender, RoutedEventArgs args) => OpenSettings();
 
@@ -1294,15 +1376,21 @@ public partial class MainWindow : Window
             return;
         }
 
-        settingsWindow = new SettingsWindow(settings, runner, machine, () =>
-        {
-            if (!string.IsNullOrEmpty(settings.RomDirectory))
+        settingsWindow = new SettingsWindow(
+            settings,
+            runner,
+            machine,
+            () =>
             {
-                StartWithRoms(settings.RomDirectory);
-            }
+                if (!string.IsNullOrEmpty(settings.RomDirectory))
+                {
+                    StartWithRoms(settings.RomDirectory);
+                }
 
-            return Task.CompletedTask;
-        });
+                return Task.CompletedTask;
+            },
+            gamepadEngine,
+            ApplyGamepadSettings);
         if (tabIndex.HasValue)
         {
             settingsWindow.SelectTab(tabIndex.Value);
@@ -1322,6 +1410,21 @@ public partial class MainWindow : Window
 
         soundMonitorWindow = new SoundMonitorWindow(settings, runner, machine);
         soundMonitorWindow.Show(this);
+    }
+
+    /// <summary>Opens (or focuses) the non-modal MZ-1500 software keyboard window.</summary>
+    private void OnOpenSoftwareKeyboardClick(object? sender, RoutedEventArgs args) => OpenSoftwareKeyboard();
+
+    private void OpenSoftwareKeyboard()
+    {
+        if (softwareKeyboardWindow is { IsVisible: true })
+        {
+            softwareKeyboardWindow.Activate();
+            return;
+        }
+
+        softwareKeyboardWindow = new SoftwareKeyboardWindow(runner, machine, settings);
+        softwareKeyboardWindow.Show(this);
     }
 
     /// <summary>
@@ -1621,6 +1724,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs args)
     {
         displayTimer.Stop();
+        softwareKeyboardWindow?.Close();
         StopRecordingBeforeExit();
         runner.Dispose();
         if (settings.CmosRamEnabled)

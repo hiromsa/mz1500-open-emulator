@@ -34,4 +34,8 @@
     <ProjectReference Include="..\Mz1500.Core\Mz1500.Core.csproj" />
     <ProjectReference Include="..\Mz1500.Audio\Mz1500.Audio.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mz1500.Core.Tests" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,244 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Mz1500.Gui.SoftwareKeyboardWindow"
+        Title="MZ-1500 ソフトウェアキーボード"
+        Icon="/Assets/app.ico"
+        Width="980" Height="415"
+        MinWidth="560" MinHeight="250"
+        Background="#1E232A"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="True">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Quick Mode Selector & Controls Bar -->
+        <Border Grid.Row="0"
+                Background="#15191F"
+                BorderBrush="#2C333E"
+                BorderThickness="0,0,0,1"
+                Padding="12,6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="入力モード:"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#9AA4B2"
+                               VerticalAlignment="Center"/>
+                    <Border Background="#1D222B"
+                            BorderBrush="#323A46"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8,2">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <RadioButton x:Name="ModeNormalRadio"
+                                         GroupName="MzKeyboardMode"
+                                         Content="標準"
+                                         FontSize="11.5"
+                                         Foreground="#E2E8F0"
+                                         IsChecked="True"
+                                         IsCheckedChanged="OnModeRadioChanged"
+                                         ToolTip.Tip="通常の英大文字・記号入力モード (英数キー)"/>
+                            <RadioButton x:Name="ModeLowercaseRadio"
+                                         GroupName="MzKeyboardMode"
+                                         Content="小文字"
+                                         FontSize="11.5"
+                                         Foreground="#93C5FD"
+                                         IsCheckedChanged="OnModeRadioChanged"
+                                         ToolTip.Tip="英小文字入力モード (SHIFT キー固定)"/>
+                            <RadioButton x:Name="ModeGraphRadio"
+                                         GroupName="MzKeyboardMode"
+                                         Content="図形"
+                                         FontSize="11.5"
+                                         Foreground="#7DD3FC"
+                                         IsCheckedChanged="OnModeRadioChanged"
+                                         ToolTip.Tip="特殊図形・漢字入力モード (GRAPH キー固定)"/>
+                            <RadioButton x:Name="ModeKatakanaRadio"
+                                         GroupName="MzKeyboardMode"
+                                         Content="カナ"
+                                         FontSize="11.5"
+                                         Foreground="#86EFAC"
+                                         IsCheckedChanged="OnModeRadioChanged"
+                                         ToolTip.Tip="カタカナ入力モードへ切り替え (カナ キー)"/>
+                            <RadioButton x:Name="ModeHiraganaRadio"
+                                         GroupName="MzKeyboardMode"
+                                         Content="かな"
+                                         FontSize="11.5"
+                                         Foreground="#F9A8D4"
+                                         IsCheckedChanged="OnModeRadioChanged"
+                                         ToolTip.Tip="ひらがな入力モードへ切り替え (CTRL + カナ)"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="不透明度"
+                               FontSize="11"
+                               Foreground="#9AA4B2"
+                               VerticalAlignment="Center"
+                               ToolTip.Tip="ソフトウェアキーボードウィンドウの不透明度 (25%〜100%)"/>
+                    <Slider x:Name="KeyboardOpacitySlider"
+                            Minimum="25"
+                            Maximum="100"
+                            Value="100"
+                            Width="86"
+                            VerticalAlignment="Center"
+                            ValueChanged="OnKeyboardOpacityChanged"
+                            ToolTip.Tip="ドラッグしてキーボードの透明度を調整します (フルスクリーン時に背面が見やすくなります)"/>
+                    <TextBlock x:Name="KeyboardOpacityText"
+                               Text="100%"
+                               Width="34"
+                               FontSize="11"
+                               Foreground="#C7CFD9"
+                               VerticalAlignment="Center"
+                               TextAlignment="Right"/>
+                    <Button x:Name="ReleaseModifiersButton"
+                            Content="ロック解除"
+                            FontSize="11"
+                            Padding="8,3"
+                            IsEnabled="False"
+                            Click="OnReleaseModifiersClick"/>
+                    <CheckBox x:Name="TopmostCheckBox"
+                              Content="常に最前面"
+                              FontSize="11.5"
+                              Foreground="#C7CFD9"
+                              IsCheckedChanged="OnTopmostChanged"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Responsive scaled MZ-1500 deck -->
+        <Viewbox Grid.Row="1" Stretch="Uniform" Margin="10,8,10,4">
+            <Border x:Name="DeckChassisBorder"
+                    CornerRadius="8"
+                    BorderBrush="#3C4552"
+                    BorderThickness="1"
+                    Padding="16,12,16,14">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#2D343E" Offset="0.0"/>
+                        <GradientStop Color="#232931" Offset="0.55"/>
+                        <GradientStop Color="#1C2128" Offset="1.0"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+
+                <StackPanel Spacing="10">
+                    <!-- Top deck: Function keys + label slots (left), branding + POWER LED (mid), INST/DEL (right) -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                        <!-- F1..F5 recessed block -->
+                        <StackPanel Grid.Column="0" Spacing="3">
+                            <!-- Classic 5-slot function label strip -->
+                            <Border Background="#14181E"
+                                    BorderBrush="#353D49"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="4,3">
+                                <UniformGrid Rows="1" Columns="5" HorizontalAlignment="Left" Width="320">
+                                    <Border Margin="2,0" Height="11" CornerRadius="1.5" Background="#A8A394" BorderBrush="#6E6A5E" BorderThickness="0,1,0,0">
+                                        <TextBlock Text="PF1" FontSize="7.5" FontWeight="SemiBold" Foreground="#25282D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Margin="2,0" Height="11" CornerRadius="1.5" Background="#A8A394" BorderBrush="#6E6A5E" BorderThickness="0,1,0,0">
+                                        <TextBlock Text="PF2" FontSize="7.5" FontWeight="SemiBold" Foreground="#25282D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Margin="2,0" Height="11" CornerRadius="1.5" Background="#A8A394" BorderBrush="#6E6A5E" BorderThickness="0,1,0,0">
+                                        <TextBlock Text="PF3" FontSize="7.5" FontWeight="SemiBold" Foreground="#25282D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Margin="2,0" Height="11" CornerRadius="1.5" Background="#A8A394" BorderBrush="#6E6A5E" BorderThickness="0,1,0,0">
+                                        <TextBlock Text="PF4" FontSize="7.5" FontWeight="SemiBold" Foreground="#25282D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Margin="2,0" Height="11" CornerRadius="1.5" Background="#A8A394" BorderBrush="#6E6A5E" BorderThickness="0,1,0,0">
+                                        <TextBlock Text="PF5" FontSize="7.5" FontWeight="SemiBold" Foreground="#25282D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </UniformGrid>
+                            </Border>
+
+                            <Border Background="#13171C"
+                                    BorderBrush="#353D49"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="4">
+                                <StackPanel x:Name="FunctionKeysPanel" Orientation="Horizontal" Spacing="4"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Branding & Power Indicator -->
+                        <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="10,0">
+                            <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <StackPanel VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock Text="SHARP" FontWeight="Black" FontSize="15" LetterSpacing="2.2" Foreground="#DCE2EA"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="MZ-1500" FontWeight="Bold" FontSize="11.5" Foreground="#E24234"/>
+                                        <TextBlock Text="PERSONAL COMPUTER" FontSize="8.5" Foreground="#8994A3" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="3" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0,0,0">
+                                    <TextBlock Text="POWER" FontSize="8" FontWeight="SemiBold" Foreground="#9AA4B2" HorizontalAlignment="Center"/>
+                                    <Border Width="14" Height="9" CornerRadius="1.5" Background="#121519" BorderBrush="#39414D" BorderThickness="1" Padding="2">
+                                        <Border Background="#E83A30" CornerRadius="1"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Top-right INST / DEL block -->
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                            <Border Background="#13171C"
+                                    BorderBrush="#353D49"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="4">
+                                <StackPanel x:Name="EditKeysPanel" Orientation="Horizontal" Spacing="4"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Lower deck: Main alphanumeric well + Cross cursor pad -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
+                        <!-- Main recessed keyboard well -->
+                        <Border Grid.Column="0"
+                                Background="#12161C"
+                                BorderBrush="#37404D"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="5">
+                            <StackPanel x:Name="MainRowsPanel" Spacing="3"/>
+                        </Border>
+
+                        <!-- Cross-shaped cursor key pad -->
+                        <Grid Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Border Background="#12161C"
+                                    BorderBrush="#37404D"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="5">
+                                <Grid x:Name="CursorGrid"
+                                      RowDefinitions="44,44,44"
+                                      ColumnDefinitions="44,44,44"
+                                      RowSpacing="2"
+                                      ColumnSpacing="2">
+                                    <!-- Subtle center recess mark -->
+                                    <Border Grid.Row="1" Grid.Column="1"
+                                            Width="18" Height="18" CornerRadius="9"
+                                            Background="#1A2028" BorderBrush="#2C3440" BorderThickness="1"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Viewbox>
+
+        <!-- Compact bottom status / helper strip -->
+        <Border Grid.Row="2"
+                Background="#15191F"
+                BorderBrush="#2C333E"
+                BorderThickness="0,1,0,0"
+                Padding="14,5">
+            <TextBlock x:Name="KeyboardStatusText"
+                       Text="GRAPH: 図形強調 / カナ: カタカナ / CTRL→カナ: ひらがな / SHIFT・CTRL: クリック固定"
+                       FontSize="11.5"
+                       Foreground="#B8C0CC"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"/>
+        </Border>
+    </Grid>
+</Window>

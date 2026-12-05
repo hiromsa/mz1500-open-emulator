@@ -60,4 +60,28 @@ public class KeyboardMatrixTests
 
         Assert.Equal(0xFF & ~(1 << 7), keyboard.GetPortBData());
     }
+
+    [Fact]
+    public void SoftwareKeyboardLayer_CombinesWithPhysicalAndGamepadWithoutCancelling()
+    {
+        keyboard.Reset();
+        keyboard.SetKey(0x20, true);
+        keyboard.SetSoftwareKey(0x20, true);
+        Assert.True(keyboard.IsKeyPressed(0x20));
+
+        // Releasing software Space keeps physical Space active (col 6, row 4).
+        keyboard.SetSoftwareKey(0x20, false);
+        keyboard.SetColumn(6);
+        Assert.Equal(0xFF & ~(1 << 4), keyboard.GetPortBData());
+        Assert.True(keyboard.IsKeyPressed(0x20));
+
+        // Software key alone activates the bit; ClearSoftwareKeys releases it.
+        keyboard.SetKey(0x20, false);
+        keyboard.SetSoftwareKey(0x20, true);
+        Assert.Equal(0xFF & ~(1 << 4), keyboard.GetPortBData());
+
+        keyboard.ClearSoftwareKeys();
+        Assert.Equal(0xFF, keyboard.GetPortBData());
+        Assert.False(keyboard.IsKeyPressed(0x20));
+    }
 }

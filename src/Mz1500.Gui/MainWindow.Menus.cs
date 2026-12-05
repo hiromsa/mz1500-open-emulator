@@ -519,6 +519,36 @@ public partial class MainWindow
 
     private void OnInputMenuOpened(object? sender, RoutedEventArgs args)
     {
+        settings.EnsureGamepadProfilesPopulated();
+        GamepadEnabledMenuItem.IsChecked = settings.GamepadEnabled;
+
+        GamepadProfileSubMenu.Items.Clear();
+        var activeName = settings.GetActiveGamepadProfile().Name;
+        foreach (var profile in settings.GamepadProfiles)
+        {
+            var profileName = profile.Name;
+            var item = new MenuItem
+            {
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = string.Equals(profileName, activeName, StringComparison.Ordinal),
+                Header = new MenuHeaderLabel { Text = profileName, Category = MenuCategory.Emulator },
+            };
+            item.Click += (_, _) =>
+            {
+                settings.ActiveGamepadProfileName = profileName;
+                settings.Save();
+                ApplyGamepadSettings();
+                RefreshSettingsWindowIfOpen();
+                StatusText.Text = $"Controller profile: {profileName}";
+            };
+            GamepadProfileSubMenu.Items.Add(item);
+        }
+
+        var snapshot = gamepadEngine.ReadPreviewSnapshot();
+        var deviceState = snapshot.IsConnected ? snapshot.DeviceName : "未接続";
+        var enableLabel = settings.GamepadEnabled ? "ON" : "OFF";
+        GamepadStatusMenuItem.Header = $"コントローラー: {enableLabel} ({deviceState}) | {activeName}";
+
         var p1 = settings.JoystickPort1Device switch
         {
             1 => "ゲームパッド 1",
@@ -528,6 +558,16 @@ public partial class MainWindow
         var p2 = settings.JoystickPort2Device == 1 ? "ゲームパッド 2" : "無効";
         var rapid = settings.JoystickRapidFire ? " | 連射: ON" : string.Empty;
         InputJoystickSummaryMenuItem.Header = $"MZ-1X03 (Coming Soon): P1={p1}, P2={p2}{rapid}";
+    }
+
+    private void OnToggleGamepadEnabledClick(object? sender, RoutedEventArgs args)
+    {
+        var enabled = GamepadEnabledMenuItem.IsChecked == true;
+        settings.GamepadEnabled = enabled;
+        settings.Save();
+        ApplyGamepadSettings();
+        RefreshSettingsWindowIfOpen();
+        StatusText.Text = $"Controller mapping: {(enabled ? "ON" : "OFF")}";
     }
 
     private async void OnShowKeyboardGuideClick(object? sender, RoutedEventArgs args)
@@ -547,6 +587,7 @@ public partial class MainWindow
             "・Ctrl+P       : 一時停止 / 再開\n" +
             "・Ctrl+1 / 2 / 3 : 画面サイズ (100% / 200% / 300%)\n" +
             "・Ctrl+F2 / F3 : スクリーンショット保存 / クリップボードコピー\n" +
+            "・Ctrl+K       : ソフトウェアキーボードを開く\n" +
             "・Ctrl+R       : MP4動画録画 開始/停止\n" +
             "・Ctrl+,       : 詳細設定を開く";
 

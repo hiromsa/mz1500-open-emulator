@@ -370,8 +370,8 @@
                 </MenuItem>
             </MenuItem>
 
-            <!-- 6. Input (MZ標準 / 拡張) -->
-            <MenuItem x:Name="InputMenu" SubmenuOpened="OnInputMenuOpened" ToolTip.Tip="キーボード・ジョイスティック入力">
+            <!-- 6. Input (MZ標準 / 拡張 / 独自) -->
+            <MenuItem x:Name="InputMenu" SubmenuOpened="OnInputMenuOpened" ToolTip.Tip="キーボード・ゲームコントローラー入力">
                 <MenuItem.Header>
                     <local:TopMenuTitle Title="_Input" IconPath="{x:Static local:MenuIcons.Input}" Category="Standard"/>
                 </MenuItem.Header>
@@ -383,6 +383,37 @@
                         <local:MenuHeaderLabel Text="キーボード割り当てガイド..." Category="Standard"/>
                     </MenuItem.Header>
                 </MenuItem>
+                <MenuItem InputGesture="Ctrl+K" Click="OnOpenSoftwareKeyboardClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Keyboard}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ソフトウェアキーボード (_Software Keyboard)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="GamepadEnabledMenuItem" ToggleType="CheckBox" Click="OnToggleGamepadEnabledClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ゲームコントローラー → キー入力" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="GamepadProfileSubMenu">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Input}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="割り当てプロファイル切替" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnOpenInputSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ゲームコントローラー割り当て設定..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="GamepadStatusMenuItem" Header="Controller: Auto" IsEnabled="False"/>
                 <Separator/>
                 <MenuItem x:Name="InputJoystickSummaryMenuItem" Header="Joystick: Port 1 = Disabled" IsEnabled="False"/>
                 <MenuItem Click="OnOpenInputSettingsClick">
@@ -418,12 +449,12 @@
                     </MenuItem.Header>
                     <MenuItem x:Name="SoundRetroMenuItem" ToggleType="Radio" Click="OnSelectRetroDcsgClick">
                         <MenuItem.Header>
-                            <local:MenuHeaderLabel Text="実機レトロ矩形波 (標準)" Category="Standard"/>
+                            <local:MenuHeaderLabel Text="標準DCSG音源" Category="Standard"/>
                         </MenuItem.Header>
                     </MenuItem>
                     <MenuItem x:Name="SoundWavetableMenuItem" ToggleType="Radio" Click="OnSelectWavetableDcsgClick">
                         <MenuItem.Header>
-                            <local:MenuHeaderLabel Text="ウェーブテーブル (現代風)" Category="Emulator"/>
+                            <local:MenuHeaderLabel Text="波形メモリ音源" Category="Emulator"/>
                         </MenuItem.Header>
                     </MenuItem>
                 </MenuItem>

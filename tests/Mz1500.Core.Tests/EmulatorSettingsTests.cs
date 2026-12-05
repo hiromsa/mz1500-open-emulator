@@ -1,4 +1,5 @@
 using Mz1500.Core.Capture;
+using Mz1500.Core.Input;
 using Mz1500.Core.Video;
 using Mz1500.Gui;
 
@@ -38,6 +39,14 @@ public class EmulatorSettingsTests
             Assert.Equal(5, settings.RewindIntervalFrames);
             Assert.Equal(60, settings.RewindMaxSeconds);
             Assert.True(settings.RewindAutoResumeOnRelease);
+            Assert.Equal(100, settings.SoftwareKeyboardOpacityPercent);
+            Assert.True(settings.GamepadEnabled);
+            Assert.Equal(WindowsGamepadReader.AutoDeviceId, settings.GamepadDeviceId);
+            Assert.Equal(30, settings.GamepadDeadzonePercent);
+            Assert.Equal(15, settings.GamepadRapidFireHz);
+            Assert.False(settings.GamepadAllowBackgroundInput);
+            Assert.True(settings.GamepadProfiles.Count >= 3);
+            Assert.Equal(settings.GamepadProfiles[0].Name, settings.ActiveGamepadProfileName);
         }
         finally
         {
@@ -99,6 +108,17 @@ public class EmulatorSettingsTests
                 RewindMaxSeconds = 120,
                 RewindAutoResumeOnRelease = false,
                 SettingsSelectedTab = 5,
+                SoftwareKeyboardOpacityPercent = 65,
+                ActiveGamepadProfileName = "custom-profile",
+                GamepadProfiles =
+                [
+                    new GamepadProfile
+                    {
+                        Name = "custom-profile",
+                        LinkLeftStickToDpad = false,
+                        Bindings = [new GamepadBinding { Control = GamepadControl.ButtonA, VirtualKeyCode = 'Z', RapidFire = true }],
+                    },
+                ],
             };
             original.Save();
 
@@ -148,6 +168,57 @@ public class EmulatorSettingsTests
             Assert.Equal(120, loaded.RewindMaxSeconds);
             Assert.False(loaded.RewindAutoResumeOnRelease);
             Assert.Equal(5, loaded.SettingsSelectedTab);
+            Assert.Equal(65, loaded.SoftwareKeyboardOpacityPercent);
+            Assert.Equal("custom-profile", loaded.ActiveGamepadProfileName);
+            Assert.Contains(loaded.GamepadProfiles, p => p.Name == "custom-profile");
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
+    [Fact]
+    public void Settings_LegacyJsonWithoutGamepadProfiles_PopulatesDefaultProfiles()
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"mz1500_settings_legacy_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(tempFile, """{ "ThemeVariant": "Dark" }""");
+            var loaded = new EmulatorSettings(tempFile);
+            loaded.Load();
+
+            Assert.True(loaded.GamepadEnabled);
+            Assert.True(loaded.GamepadProfiles.Count >= 3);
+            Assert.NotNull(loaded.GetActiveGamepadProfile());
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
+    [Fact]
+    public void Settings_SoftwareKeyboardOpacity_IsClampedOnLoad()
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"mz1500_settings_opacity_{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(tempFile, """{ "SoftwareKeyboardOpacityPercent": 5 }""");
+            var tooLow = new EmulatorSettings(tempFile);
+            tooLow.Load();
+            Assert.Equal(25, tooLow.SoftwareKeyboardOpacityPercent);
+
+            File.WriteAllText(tempFile, """{ "SoftwareKeyboardOpacityPercent": 150 }""");
+            var tooHigh = new EmulatorSettings(tempFile);
+            tooHigh.Load();
+            Assert.Equal(100, tooHigh.SoftwareKeyboardOpacityPercent);
         }
         finally
         {

@@ -23,6 +23,8 @@ public sealed class KeyboardMatrix
     };
 
     private readonly bool[] keyState = new bool[256];
+    private readonly bool[] gamepadState = new bool[256];
+    private readonly bool[] softwareKeyState = new bool[256];
     private int column;
 
     /// <summary>Selects the scan column (lower 4 bits written to 8255 port A).</summary>
@@ -31,10 +33,52 @@ public sealed class KeyboardMatrix
     /// <summary>Sets the pressed state of a key given its virtual key code.</summary>
     public void SetKey(int virtualKeyCode, bool pressed) => keyState[virtualKeyCode & 0xFF] = pressed;
 
+    /// <summary>Sets the pressed state of a key from the on-screen software keyboard.</summary>
+    public void SetSoftwareKey(int virtualKeyCode, bool pressed) => softwareKeyState[virtualKeyCode & 0xFF] = pressed;
+
+    /// <summary>Releases all keys currently held by the software keyboard layer.</summary>
+    public void ClearSoftwareKeys() => Array.Clear(softwareKeyState, 0, softwareKeyState.Length);
+
+    /// <summary>Returns true if the virtual key is pressed by any input source.</summary>
+    public bool IsKeyPressed(int virtualKeyCode)
+    {
+        var vk = virtualKeyCode & 0xFF;
+        return keyState[vk] || gamepadState[vk] || softwareKeyState[vk];
+    }
+
+    /// <summary>Returns true if the virtual key is pressed by physical keyboard or game controller.</summary>
+    public bool IsHardwareOrGamepadKeyPressed(int virtualKeyCode)
+    {
+        var vk = virtualKeyCode & 0xFF;
+        return keyState[vk] || gamepadState[vk];
+    }
+
+    /// <summary>
+    /// Replaces the set of virtual keys currently held by a mapped game controller.
+    /// Kept separate from <see cref="SetKey"/> so physical keyboard and controller
+    /// presses on the same MZ-1500 key combine cleanly without cancelling each other.
+    /// </summary>
+    public void ApplyGamepadKeys(ReadOnlySpan<int> pressedVirtualKeys)
+    {
+        Array.Clear(gamepadState, 0, gamepadState.Length);
+        foreach (var virtualKeyCode in pressedVirtualKeys)
+        {
+            if ((uint)virtualKeyCode < gamepadState.Length)
+            {
+                gamepadState[virtualKeyCode] = true;
+            }
+        }
+    }
+
+    /// <summary>Releases all keys currently held by the game controller layer.</summary>
+    public void ClearGamepadKeys() => Array.Clear(gamepadState, 0, gamepadState.Length);
+
     /// <summary>Clears the pressed state of all keys.</summary>
     public void Reset()
     {
         Array.Clear(keyState, 0, keyState.Length);
+        Array.Clear(gamepadState, 0, gamepadState.Length);
+        Array.Clear(softwareKeyState, 0, softwareKeyState.Length);
         column = 0;
     }
 
@@ -49,7 +93,8 @@ public sealed class KeyboardMatrix
         {
             for (var row = 0; row < 8; row++)
             {
-                if (keyState[KeyMap[column, row] & 0xFF])
+                var vk = KeyMap[column, row] & 0xFF;
+                if (keyState[vk] || gamepadState[vk] || softwareKeyState[vk])
                 {
                     data &= ~(1 << row);
                 }
@@ -70,6 +115,8 @@ public sealed class KeyboardMatrix
 
     internal void LoadState(BinaryReader reader)
     {
+        Array.Clear(gamepadState, 0, gamepadState.Length);
+        Array.Clear(softwareKeyState, 0, softwareKeyState.Length);
         column = reader.ReadInt32();
         for (var i = 0; i < keyState.Length; i++)
         {

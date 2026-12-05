@@ -64,6 +64,12 @@ public sealed class EmulatorRunner : IDisposable
     /// <summary>Optional predicate checked per frame; when true, runs without frame-rate sleep (e.g. fast tape load).</summary>
     public Func<bool>? FastForwardCondition { get; set; }
 
+    /// <summary>
+    /// Optional callback executed on the emulation thread immediately before each
+    /// machine frame runs; receives the monotonic frame index.
+    /// </summary>
+    public Action<long>? BeforeFrame { get; set; }
+
     /// <summary>Starts the emulation thread.</summary>
     public void Start()
     {
@@ -92,7 +98,10 @@ public sealed class EmulatorRunner : IDisposable
     public void Pause()
     {
         running = false;
-        thread.Join(TimeSpan.FromMilliseconds(500));
+        if ((thread.ThreadState & System.Threading.ThreadState.Unstarted) == 0)
+        {
+            thread.Join(TimeSpan.FromMilliseconds(500));
+        }
     }
 
     /// <summary>Queues an action to run on the emulation thread between frames.</summary>
@@ -204,6 +213,7 @@ public sealed class EmulatorRunner : IDisposable
 
             lock (gate)
             {
+                BeforeFrame?.Invoke(FrameVersion);
                 Machine.RunFrame();
                 Rewind.OnFrameExecuted(Machine);
             }

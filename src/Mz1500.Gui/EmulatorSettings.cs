@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Mz1500.Core.Capture;
+using Mz1500.Core.Input;
 using Mz1500.Core.Sound;
 using Mz1500.Core.Video;
 
@@ -141,6 +142,69 @@ public sealed class EmulatorSettings
     /// <summary>Rapid fire for joystick triggers.</summary>
     public bool JoystickRapidFire { get; set; }
 
+    // --- game controller to keyboard mapping ----------------------------------
+
+    /// <summary>Enables translating Windows game controller input into MZ-1500 keyboard presses.</summary>
+    public bool GamepadEnabled { get; set; } = true;
+
+    /// <summary>Selected controller ID ("auto", "xinput:0", "winmm:0", ...).</summary>
+    public string GamepadDeviceId { get; set; } = WindowsGamepadReader.AutoDeviceId;
+
+    /// <summary>Analog stick deadzone threshold in percent (10-70).</summary>
+    public int GamepadDeadzonePercent { get; set; } = 30;
+
+    /// <summary>Rapid-fire toggle frequency in Hz (5-30).</summary>
+    public int GamepadRapidFireHz { get; set; } = 15;
+
+    /// <summary>When true, accepts controller input even while the emulator window is unfocused.</summary>
+    public bool GamepadAllowBackgroundInput { get; set; }
+
+    /// <summary>Name of the active controller-to-keyboard profile.</summary>
+    public string ActiveGamepadProfileName { get; set; } = GamepadProfile.CreateCursorDefault().Name;
+
+    /// <summary>User-editable controller-to-keyboard mapping profiles.</summary>
+    public List<GamepadProfile> GamepadProfiles { get; set; } = GamepadProfile.CreateDefaultProfiles();
+
+    /// <summary>Returns the active profile (or falls back to the first profile).</summary>
+    public GamepadProfile GetActiveGamepadProfile()
+    {
+        EnsureGamepadProfilesPopulated();
+        foreach (var profile in GamepadProfiles)
+        {
+            if (string.Equals(profile.Name, ActiveGamepadProfileName, StringComparison.Ordinal))
+            {
+                return profile;
+            }
+        }
+
+        ActiveGamepadProfileName = GamepadProfiles[0].Name;
+        return GamepadProfiles[0];
+    }
+
+    /// <summary>Ensures at least one valid controller profile exists.</summary>
+    public void EnsureGamepadProfilesPopulated()
+    {
+        if (GamepadProfiles is not { Count: > 0 })
+        {
+            GamepadProfiles = GamepadProfile.CreateDefaultProfiles();
+        }
+
+        for (var i = 0; i < GamepadProfiles.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(GamepadProfiles[i].Name))
+            {
+                GamepadProfiles[i].Name = $"プロファイル {i + 1}";
+            }
+
+            GamepadProfiles[i].Bindings ??= [];
+        }
+
+        if (!GamepadProfiles.Any(p => string.Equals(p.Name, ActiveGamepadProfileName, StringComparison.Ordinal)))
+        {
+            ActiveGamepadProfileName = GamepadProfiles[0].Name;
+        }
+    }
+
     // --- capture / video recording --------------------------------------------
 
     /// <summary>Encoder backend used for MP4 recording (BuiltIn Windows Media Foundation or external FFmpeg).</summary>
@@ -177,6 +241,9 @@ public sealed class EmulatorSettings
 
     /// <summary>Last selected tab index in the Settings dialog.</summary>
     public int SettingsSelectedTab { get; set; }
+
+    /// <summary>Software keyboard window opacity percentage (25-100).</summary>
+    public int SoftwareKeyboardOpacityPercent { get; set; } = 100;
 
     /// <summary>Parameterless constructor for JSON deserialization.</summary>
     [JsonConstructor]
@@ -245,6 +312,18 @@ public sealed class EmulatorSettings
                 JoystickPort1Device = Math.Clamp(stored.JoystickPort1Device, 0, 2);
                 JoystickPort2Device = Math.Clamp(stored.JoystickPort2Device, 0, 1);
                 JoystickRapidFire = stored.JoystickRapidFire;
+                GamepadEnabled = stored.GamepadEnabled;
+                GamepadDeviceId = string.IsNullOrWhiteSpace(stored.GamepadDeviceId)
+                    ? WindowsGamepadReader.AutoDeviceId
+                    : stored.GamepadDeviceId.Trim();
+                GamepadDeadzonePercent = Math.Clamp(stored.GamepadDeadzonePercent, 10, 70);
+                GamepadRapidFireHz = Math.Clamp(stored.GamepadRapidFireHz, 5, 30);
+                GamepadAllowBackgroundInput = stored.GamepadAllowBackgroundInput;
+                GamepadProfiles = stored.GamepadProfiles is { Count: > 0 }
+                    ? stored.GamepadProfiles
+                    : GamepadProfile.CreateDefaultProfiles();
+                ActiveGamepadProfileName = stored.ActiveGamepadProfileName ?? string.Empty;
+                EnsureGamepadProfilesPopulated();
                 RecordingBackend = Enum.IsDefined(stored.RecordingBackend)
                     ? stored.RecordingBackend
                     : VideoRecordingBackend.BuiltIn;
@@ -257,6 +336,7 @@ public sealed class EmulatorSettings
                 RewindMaxSeconds = Math.Clamp(stored.RewindMaxSeconds, 10, 120);
                 RewindAutoResumeOnRelease = stored.RewindAutoResumeOnRelease;
                 SettingsSelectedTab = Math.Clamp(stored.SettingsSelectedTab, 0, 5);
+                SoftwareKeyboardOpacityPercent = Math.Clamp(stored.SoftwareKeyboardOpacityPercent, 25, 100);
             }
         }
         catch (Exception)
