@@ -320,7 +320,6 @@ public sealed class GamepadProfile
     public static List<GamepadProfile> CreateDefaultProfiles() =>
     [
         CreateCursorDefault(),
-        CreateNumpad8246Default(),
         CreateWasdDefault(),
     ];
 
@@ -339,27 +338,6 @@ public sealed class GamepadProfile
             new() { Control = GamepadControl.ButtonX, VirtualKeyCode = 'Z' },
             new() { Control = GamepadControl.ButtonY, VirtualKeyCode = 'X' },
             new() { Control = GamepadControl.LeftShoulder, VirtualKeyCode = MzKeyCatalog.VirtualKeyShift },
-            new() { Control = GamepadControl.RightShoulder, VirtualKeyCode = 0x20, RapidFire = true },
-            new() { Control = GamepadControl.Back, VirtualKeyCode = '1' },
-            new() { Control = GamepadControl.Start, VirtualKeyCode = 0x0D },
-        ],
-    };
-
-    public static GamepadProfile CreateNumpad8246Default() => new()
-    {
-        Name = "テンキー移動 (8・2・4・6 + Space)",
-        LinkLeftStickToDpad = true,
-        Bindings =
-        [
-            new() { Control = GamepadControl.DPadUp, VirtualKeyCode = '8' },
-            new() { Control = GamepadControl.DPadDown, VirtualKeyCode = '2' },
-            new() { Control = GamepadControl.DPadLeft, VirtualKeyCode = '4' },
-            new() { Control = GamepadControl.DPadRight, VirtualKeyCode = '6' },
-            new() { Control = GamepadControl.ButtonA, VirtualKeyCode = 0x20 },
-            new() { Control = GamepadControl.ButtonB, VirtualKeyCode = 0x0D },
-            new() { Control = GamepadControl.ButtonX, VirtualKeyCode = 'Z' },
-            new() { Control = GamepadControl.ButtonY, VirtualKeyCode = 'X' },
-            new() { Control = GamepadControl.LeftShoulder, VirtualKeyCode = '5' },
             new() { Control = GamepadControl.RightShoulder, VirtualKeyCode = 0x20, RapidFire = true },
             new() { Control = GamepadControl.Back, VirtualKeyCode = '1' },
             new() { Control = GamepadControl.Start, VirtualKeyCode = 0x0D },

@@ -45,7 +45,7 @@ public class EmulatorSettingsTests
             Assert.Equal(30, settings.GamepadDeadzonePercent);
             Assert.Equal(15, settings.GamepadRapidFireHz);
             Assert.False(settings.GamepadAllowBackgroundInput);
-            Assert.True(settings.GamepadProfiles.Count >= 3);
+            Assert.True(settings.GamepadProfiles.Count >= 2);
             Assert.Equal(settings.GamepadProfiles[0].Name, settings.ActiveGamepadProfileName);
         }
         finally
@@ -192,7 +192,7 @@ public class EmulatorSettingsTests
             loaded.Load();
 
             Assert.True(loaded.GamepadEnabled);
-            Assert.True(loaded.GamepadProfiles.Count >= 3);
+            Assert.True(loaded.GamepadProfiles.Count >= 2);
             Assert.NotNull(loaded.GetActiveGamepadProfile());
         }
         finally
