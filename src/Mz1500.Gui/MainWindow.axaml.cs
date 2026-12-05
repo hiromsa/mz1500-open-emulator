@@ -1238,7 +1238,8 @@ public partial class MainWindow : Window
             machine.FloppyEnabled = settings.FloppyInterfaceEnabled;
             machine.CmosRamEnabled = settings.CmosRamEnabled;
             machine.RamFileEnabled = settings.RamFileEnabled;
-            if (cmosBytes is not null)
+            // Migrate legacy all-zero cmos_1r12.bin files as unprogrammed (FFh) so EXT.ROM does not boot-loop.
+            if (cmosBytes is not null && Array.Exists(cmosBytes, static b => b != 0))
             {
                 machine.CmosRam.LoadBytes(cmosBytes);
             }

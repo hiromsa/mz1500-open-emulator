@@ -45,7 +45,19 @@ public class CmosRamBoardTests
         board.WritePort(0xF8, 0x00);
         board.WritePort(0xF9, 0x05);
         board.WritePort(0xFA, 0xAB);
-        Assert.Equal(0x00, board.Memory[5]);
+        Assert.Equal(CmosRamBoard.EmptyFill, board.Memory[5]);
+    }
+
+    [Fact]
+    public void NewAndClearedBoard_IsFilledWithFF()
+    {
+        var board = new CmosRamBoard();
+        Assert.All(board.Memory, b => Assert.Equal(CmosRamBoard.EmptyFill, b));
+
+        board.WritePort(0xFA, 0x12);
+        board.Clear();
+        Assert.Equal(0, board.AddressCounter);
+        Assert.All(board.Memory, b => Assert.Equal(CmosRamBoard.EmptyFill, b));
     }
 
     [Fact]

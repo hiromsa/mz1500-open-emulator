@@ -42,6 +42,35 @@ public class IplBootTests
     }
 
     [Fact]
+    public void IplBoot_WithFloppyDisabledAndEmptyCmos_ShowsMediaSelectionMenu()
+    {
+        if (!RomAvailable)
+        {
+            return;
+        }
+
+        var machine = new Mz1500Machine
+        {
+            FloppyEnabled = false,
+            CmosRamEnabled = true,
+            RamFileEnabled = true,
+        };
+        machine.LoadRoms(RomDirectory);
+        machine.Reset();
+
+        for (var frame = 0; frame < 180; frame++)
+        {
+            machine.RunFrame();
+        }
+
+        var screen = BuildScreenText(machine);
+        Assert.Contains("Q:QUICK DISK", screen);
+        Assert.Contains("C:CASSETTE TAPE", screen);
+        Assert.Contains("M:MONITOR", screen);
+        Assert.Contains("PLEASE PUSH KEY", screen);
+    }
+
+    [Fact]
     public void IplBoot_AdvancesCpuTimeByWholeFrames()
     {
         if (!RomAvailable)

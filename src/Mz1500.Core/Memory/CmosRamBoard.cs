@@ -14,10 +14,19 @@ namespace Mz1500.Core.Memory;
 public sealed class CmosRamBoard : IIoPortDevice
 {
     public const int Capacity = 0x8000;
+    public const byte EmptyFill = 0xFF;
     private const int AddressMask = Capacity - 1;
 
     private readonly byte[] memory = new byte[Capacity];
     private ushort addressCounter;
+
+    /// <summary>Creates an unprogrammed MZ-1R12 CMOS RAM board (all bytes initialized to <see cref="EmptyFill"/>).</summary>
+    public CmosRamBoard()
+    {
+        // Uninitialized MZ-1R12 SRAM must be FFh (not 00h); official EXT.ROM validates
+        // bootability via a zero-based popcount checksum where 00h falsely passes and jumps to 0000h.
+        Array.Fill(memory, EmptyFill);
+    }
 
     /// <summary>When false, ports F8h-FAh behave as unpopulated open bus (FFh).</summary>
     public bool Enabled { get; set; } = true;
@@ -31,17 +40,17 @@ public sealed class CmosRamBoard : IIoPortDevice
     /// <summary>Resets only the address counter (CMOS data persists across reset).</summary>
     public void ResetAddress() => addressCounter = 0;
 
-    /// <summary>Clears all 32 KB of CMOS memory and resets the address counter.</summary>
+    /// <summary>Clears all 32 KB of CMOS memory to <see cref="EmptyFill"/> and resets the address counter.</summary>
     public void Clear()
     {
-        Array.Clear(memory, 0, memory.Length);
+        Array.Fill(memory, EmptyFill);
         addressCounter = 0;
     }
 
-    /// <summary>Loads an existing CMOS image into memory (padded/truncated to 32 KB).</summary>
+    /// <summary>Loads an existing CMOS image into memory (padded with <see cref="EmptyFill"/> / truncated to 32 KB).</summary>
     public void LoadBytes(ReadOnlySpan<byte> data)
     {
-        Array.Clear(memory, 0, memory.Length);
+        Array.Fill(memory, EmptyFill);
         var count = Math.Min(data.Length, memory.Length);
         data[..count].CopyTo(memory);
         addressCounter = 0;
