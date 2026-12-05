@@ -18,43 +18,16 @@ public enum MenuCategory
 }
 
 /// <summary>
-/// Shared colors and badge styling for the 3 menu categories.
+/// Shared monochrome styling and label metadata for the 3 menu categories.
 /// </summary>
 public static class MenuCategoryTheme
 {
-    // Sky blue (stock MZ-1500), Amber (MZ expansion), Violet (emulator feature)
-    private static readonly IBrush StandardFg = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
-    private static readonly IBrush StandardBg = new SolidColorBrush(Color.FromArgb(0x22, 0x38, 0xBD, 0xF8));
-    private static readonly IBrush StandardBorder = new SolidColorBrush(Color.FromArgb(0x55, 0x38, 0xBD, 0xF8));
+    private static readonly IBrush NeutralBadgeBg = new SolidColorBrush(Color.FromArgb(0x18, 0x94, 0x9C, 0xA8));
+    private static readonly IBrush NeutralBadgeBorder = new SolidColorBrush(Color.FromArgb(0x3D, 0x94, 0x9C, 0xA8));
 
-    private static readonly IBrush ExpansionFg = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
-    private static readonly IBrush ExpansionBg = new SolidColorBrush(Color.FromArgb(0x22, 0xFB, 0xBF, 0x24));
-    private static readonly IBrush ExpansionBorder = new SolidColorBrush(Color.FromArgb(0x55, 0xFB, 0xBF, 0x24));
+    public static IBrush GetBackground(MenuCategory _) => NeutralBadgeBg;
 
-    private static readonly IBrush EmulatorFg = new SolidColorBrush(Color.FromRgb(0xC0, 0x84, 0xFC));
-    private static readonly IBrush EmulatorBg = new SolidColorBrush(Color.FromArgb(0x22, 0xC0, 0x84, 0xFC));
-    private static readonly IBrush EmulatorBorder = new SolidColorBrush(Color.FromArgb(0x55, 0xC0, 0x84, 0xFC));
-
-    public static IBrush GetForeground(MenuCategory category) => category switch
-    {
-        MenuCategory.Standard => StandardFg,
-        MenuCategory.Expansion => ExpansionFg,
-        _ => EmulatorFg,
-    };
-
-    public static IBrush GetBackground(MenuCategory category) => category switch
-    {
-        MenuCategory.Standard => StandardBg,
-        MenuCategory.Expansion => ExpansionBg,
-        _ => EmulatorBg,
-    };
-
-    public static IBrush GetBorder(MenuCategory category) => category switch
-    {
-        MenuCategory.Standard => StandardBorder,
-        MenuCategory.Expansion => ExpansionBorder,
-        _ => EmulatorBorder,
-    };
+    public static IBrush GetBorder(MenuCategory _) => NeutralBadgeBorder;
 
     public static string GetBadgeText(MenuCategory category) => category switch
     {
@@ -72,7 +45,7 @@ public static class MenuCategoryTheme
 }
 
 /// <summary>
-/// Colored vector icon used inside dropdown menu items.
+/// Monochrome vector icon used inside dropdown menu items.
 /// </summary>
 public sealed class MenuGlyphIcon : PathIcon
 {
@@ -89,21 +62,12 @@ public sealed class MenuGlyphIcon : PathIcon
     {
         Width = 14;
         Height = 14;
-        Foreground = MenuCategoryTheme.GetForeground(Category);
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == CategoryProperty)
-        {
-            Foreground = MenuCategoryTheme.GetForeground(Category);
-        }
+        Opacity = 0.85;
     }
 }
 
 /// <summary>
-/// Top-level menu bar header with a category-colored vector icon and label.
+/// Top-level menu bar header with a monochrome theme-matching vector icon and label.
 /// </summary>
 public sealed class TopMenuTitle : StackPanel
 {
@@ -157,7 +121,7 @@ public sealed class TopMenuTitle : StackPanel
             Width = 13,
             Height = 13,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = MenuCategoryTheme.GetForeground(Category),
+            Opacity = 0.88,
         };
         label = new AccessText
         {
@@ -178,10 +142,6 @@ public sealed class TopMenuTitle : StackPanel
         else if (change.Property == IconPathProperty)
         {
             icon.Data = string.IsNullOrEmpty(IconPath) ? null : Geometry.Parse(IconPath);
-        }
-        else if (change.Property == CategoryProperty)
-        {
-            icon.Foreground = MenuCategoryTheme.GetForeground(Category);
         }
         else if (change.Property == ShowLabelProperty)
         {
@@ -244,7 +204,8 @@ public sealed class MenuHeaderLabel : Grid
         badgeText = new TextBlock
         {
             FontSize = 10,
-            FontWeight = FontWeight.SemiBold,
+            FontWeight = FontWeight.Medium,
+            Opacity = 0.68,
             VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -286,7 +247,6 @@ public sealed class MenuHeaderLabel : Grid
     {
         badgeBorder.Background = MenuCategoryTheme.GetBackground(Category);
         badgeBorder.BorderBrush = MenuCategoryTheme.GetBorder(Category);
-        badgeText.Foreground = MenuCategoryTheme.GetForeground(Category);
         badgeText.Text = MenuCategoryTheme.GetBadgeText(Category);
     }
 }
