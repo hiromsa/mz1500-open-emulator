@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Mz1500.Core.Capture;
 using Mz1500.Core.Sound;
 using Mz1500.Core.Video;
 
@@ -142,6 +143,9 @@ public sealed class EmulatorSettings
 
     // --- capture / video recording --------------------------------------------
 
+    /// <summary>Encoder backend used for MP4 recording (BuiltIn Windows Media Foundation or external FFmpeg).</summary>
+    public VideoRecordingBackend RecordingBackend { get; set; } = VideoRecordingBackend.BuiltIn;
+
     /// <summary>Path to the ffmpeg executable for MP4 video recording.</summary>
     public string FfmpegPath { get; set; } = string.Empty;
 
@@ -241,6 +245,9 @@ public sealed class EmulatorSettings
                 JoystickPort1Device = Math.Clamp(stored.JoystickPort1Device, 0, 2);
                 JoystickPort2Device = Math.Clamp(stored.JoystickPort2Device, 0, 1);
                 JoystickRapidFire = stored.JoystickRapidFire;
+                RecordingBackend = Enum.IsDefined(stored.RecordingBackend)
+                    ? stored.RecordingBackend
+                    : VideoRecordingBackend.BuiltIn;
                 FfmpegPath = stored.FfmpegPath ?? string.Empty;
                 FfmpegFramerate = stored.FfmpegFramerate is 30 or 60 ? stored.FfmpegFramerate : 60;
                 FfmpegRecordCrtFilter = stored.FfmpegRecordCrtFilter;

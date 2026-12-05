@@ -63,7 +63,7 @@ public partial class MainWindow : Window
     // video recording: an external ffmpeg process fed by the emulation thread.
     // The recording palette is a snapshot reference swapped on the UI thread
     // and read on the emulation thread, so it must be replaced (not mutated).
-    private FfmpegVideoRecorder? recorder;
+    private IVideoRecorder? recorder;
     private volatile uint[] recordingPalette = new uint[8];
     private RecordingFrameRenderer? recordingFrameRenderer;
     private byte[]? recordingFrameBuffer;
@@ -631,7 +631,7 @@ public partial class MainWindow : Window
             : "Failed to copy screenshot to clipboard";
     }
 
-    // --- video recording (external ffmpeg process) ---------------------------
+    // --- video recording (Media Foundation / FFmpeg hybrid) -------------------
 
     private void OnToggleRecordingClick(object? sender, RoutedEventArgs args) => _ = ToggleRecordingAsync();
 
@@ -655,15 +655,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        string ffmpegExecutable;
-        try
+        string? ffmpegExecutable = null;
+        if (settings.RecordingBackend == VideoRecordingBackend.Ffmpeg)
         {
-            ffmpegExecutable = FfmpegLocator.Resolve(settings.FfmpegPath);
-        }
-        catch (Exception exception)
-        {
-            StatusText.Text = exception.Message;
-            return;
+            try
+            {
+                ffmpegExecutable = FfmpegLocator.Resolve(settings.FfmpegPath);
+            }
+            catch (Exception exception)
+            {
+                StatusText.Text = exception.Message;
+                return;
+            }
         }
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -688,9 +691,13 @@ public partial class MainWindow : Window
         var scalePercent = Math.Clamp(settings.FfmpegScalePercent / 50 * 50, 100, 400);
         var frameWidth = HardwareConstants.ScreenWidth * scalePercent / 100;
         var frameHeight = HardwareConstants.ScreenHeight * scalePercent / 100;
-        var newRecorder = new FfmpegVideoRecorder(
-            ffmpegExecutable, HardwareConstants.FramesPerSecond, settings.FfmpegFramerate,
-            frameWidth, frameHeight);
+        IVideoRecorder newRecorder = ffmpegExecutable is not null
+            ? new FfmpegVideoRecorder(
+                ffmpegExecutable, HardwareConstants.FramesPerSecond, settings.FfmpegFramerate,
+                frameWidth, frameHeight)
+            : new MediaFoundationVideoRecorder(
+                HardwareConstants.FramesPerSecond, settings.FfmpegFramerate,
+                frameWidth, frameHeight);
         var newFrameRenderer = new RecordingFrameRenderer(
             settings.FfmpegRecordCrtFilter, settings.ScreenFilter, frameWidth, frameHeight);
         try
@@ -717,7 +724,8 @@ public partial class MainWindow : Window
         recordingFrameBuffer = new byte[frameWidth * frameHeight * 4];
         recorder = newRecorder;
         UpdateRecordingMenu();
-        StatusText.Text = $"Recording started: {Path.GetFileName(outputPath)} ({frameWidth}x{frameHeight}" +
+        var engineLabel = ffmpegExecutable is not null ? "FFmpeg" : "Windows標準";
+        StatusText.Text = $"Recording started ({engineLabel}): {Path.GetFileName(outputPath)} ({frameWidth}x{frameHeight}" +
                           (settings.FfmpegRecordCrtFilter ? ", screen effects)" : ")");
     }
 

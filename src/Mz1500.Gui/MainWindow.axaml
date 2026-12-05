@@ -578,7 +578,7 @@
                 </MenuItem>
                 <Separator/>
                 <MenuItem x:Name="RecordingMenuItem" InputGesture="Ctrl+R" Click="OnToggleRecordingClick"
-                          ToolTip.Tip="外部 ffmpeg.exe を使って映像と音声を MP4 に録画">
+                          ToolTip.Tip="映像と音声を MP4 (H.264 + AAC) に録画">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Video}" Category="Emulator"/>
                     </MenuItem.Icon>
@@ -591,7 +591,7 @@
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
                     </MenuItem.Icon>
                     <MenuItem.Header>
-                        <local:MenuHeaderLabel Text="録画設定 (FFmpeg・FPS・解像度)..." Category="Emulator"/>
+                        <local:MenuHeaderLabel Text="録画設定 (エンジン・FPS・解像度)..." Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
             </MenuItem>
@@ -713,7 +713,7 @@
                 <!-- Hardware access lamps on the right -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                ToolTip.Tip="Video Recording (via FFmpeg)">
+                                ToolTip.Tip="MP4 動画録画状態">
                         <TextBlock Text="REC" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
                         <Ellipse x:Name="RecLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
                         <TextBlock x:Name="RecTimeText" Text="" VerticalAlignment="Center" FontSize="11" Margin="6,0,0,0" Opacity="0.75"/>

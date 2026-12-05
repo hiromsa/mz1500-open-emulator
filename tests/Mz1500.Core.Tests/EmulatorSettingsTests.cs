@@ -1,3 +1,4 @@
+using Mz1500.Core.Capture;
 using Mz1500.Core.Video;
 using Mz1500.Gui;
 
@@ -31,6 +32,7 @@ public class EmulatorSettingsTests
             Assert.True(settings.CmosRamEnabled);
             Assert.True(settings.RamFileEnabled);
             Assert.Equal(0, settings.JoystickPort1Device);
+            Assert.Equal(VideoRecordingBackend.BuiltIn, settings.RecordingBackend);
             Assert.Equal(60, settings.FfmpegFramerate);
             Assert.True(settings.RewindEnabled);
             Assert.Equal(5, settings.RewindIntervalFrames);
@@ -88,6 +90,7 @@ public class EmulatorSettingsTests
                 JoystickPort1Device = 2,
                 JoystickPort2Device = 1,
                 JoystickRapidFire = true,
+                RecordingBackend = VideoRecordingBackend.Ffmpeg,
                 FfmpegPath = @"C:\tools\ffmpeg.exe",
                 FfmpegFramerate = 30,
                 FfmpegRecordCrtFilter = true,
@@ -136,6 +139,7 @@ public class EmulatorSettingsTests
             Assert.Equal(2, loaded.JoystickPort1Device);
             Assert.Equal(1, loaded.JoystickPort2Device);
             Assert.True(loaded.JoystickRapidFire);
+            Assert.Equal(VideoRecordingBackend.Ffmpeg, loaded.RecordingBackend);
             Assert.Equal(@"C:\tools\ffmpeg.exe", loaded.FfmpegPath);
             Assert.Equal(30, loaded.FfmpegFramerate);
             Assert.True(loaded.FfmpegRecordCrtFilter);

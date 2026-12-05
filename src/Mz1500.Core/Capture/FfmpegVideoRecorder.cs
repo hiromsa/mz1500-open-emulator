@@ -7,21 +7,8 @@ using Mz1500.Core.Sound;
 
 namespace Mz1500.Core.Capture;
 
-/// <summary>Lifecycle state of a video recording.</summary>
-public enum VideoRecordingState
-{
-    /// <summary>No recording runs (initial state, or finished cleanly).</summary>
-    Idle,
-
-    /// <summary>ffmpeg is running and receiving the streams.</summary>
-    Recording,
-
-    /// <summary>The recording failed while running; see <c>FailureMessage</c>.</summary>
-    Failed,
-}
-
 /// <summary>Thrown when ffmpeg could not be started or exited with an error.</summary>
-public class FfmpegRecordingException : Exception
+public class FfmpegRecordingException : VideoRecordingException
 {
     public FfmpegRecordingException(string message) : base(message)
     {
@@ -45,7 +32,7 @@ public class FfmpegRecordingException : Exception
 /// the video and audio streams into the ffmpeg process, so a slow disk or a
 /// blocked pipe never stalls the emulation.
 /// </summary>
-public sealed class FfmpegVideoRecorder : IDisposable
+public sealed class FfmpegVideoRecorder : IVideoRecorder
 {
     /// <summary>Width of the recorded video frames (the emulated screen,
     /// scaled by the configured recording resolution).</summary>

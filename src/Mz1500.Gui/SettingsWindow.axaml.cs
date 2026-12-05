@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Mz1500.Core.Capture;
 using Mz1500.Core.Machine;
 using Mz1500.Core.Sound;
 
@@ -108,11 +109,13 @@ public partial class SettingsWindow : Window
         JoyPort2ComboBox.SelectedIndex = Math.Clamp(settings.JoystickPort2Device, 0, 1);
         JoyRapidFireCheckBox.IsChecked = settings.JoystickRapidFire;
 
-        // Capture - FFmpeg
+        // Capture - Hybrid MP4
+        RecordingBackendComboBox.SelectedIndex = settings.RecordingBackend == VideoRecordingBackend.Ffmpeg ? 1 : 0;
         FfmpegPathTextBox.Text = settings.FfmpegPath;
         FfmpegFpsComboBox.SelectedIndex = settings.FfmpegFramerate == 30 ? 1 : 0;
         FfmpegScaleComboBox.SelectedIndex = Math.Clamp(settings.FfmpegScalePercent / 50 - 2, 0, 6);
         FfmpegRecordCrtCheckBox.IsChecked = settings.FfmpegRecordCrtFilter;
+        UpdateCaptureControls();
 
         // State & Rewind
         RewindEnabledCheckBox.IsChecked = settings.RewindEnabled;
@@ -491,16 +494,27 @@ public partial class SettingsWindow : Window
 
     private void OnCaptureOptionsChanged(object? sender, RoutedEventArgs args)
     {
+        UpdateCaptureControls();
         if (loading)
         {
             return;
         }
 
+        settings.RecordingBackend = RecordingBackendComboBox.SelectedIndex == 1
+            ? VideoRecordingBackend.Ffmpeg
+            : VideoRecordingBackend.BuiltIn;
         settings.FfmpegPath = FfmpegPathTextBox.Text ?? string.Empty;
         settings.FfmpegFramerate = FfmpegFpsComboBox.SelectedIndex == 1 ? 30 : 60;
         settings.FfmpegScalePercent = (Math.Max(FfmpegScaleComboBox.SelectedIndex, 0) + 2) * 50;
         settings.FfmpegRecordCrtFilter = FfmpegRecordCrtCheckBox.IsChecked == true;
         settings.Save();
+    }
+
+    private void UpdateCaptureControls()
+    {
+        var useFfmpeg = RecordingBackendComboBox.SelectedIndex == 1;
+        FfmpegPathPanel.IsEnabled = useFfmpeg;
+        FfmpegPathPanel.Opacity = useFfmpeg ? 1.0 : 0.45;
     }
 
     private async void OnBrowseFfmpegClick(object? sender, RoutedEventArgs args)

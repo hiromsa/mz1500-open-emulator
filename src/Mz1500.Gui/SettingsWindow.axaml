@@ -306,25 +306,32 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="MP4 動画録画 (FFmpeg)" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="ゲーム画面 (320×200) と音声 (48 kHz ステレオ) を外部 ffmpeg.exe へリアルタイム送信し、MP4 (H.264 + AAC) にエンコードします。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                                <TextBlock Text="MP4 動画録画 (H.264 + AAC)" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="ゲーム画面と音声 (48 kHz ステレオ) をリアルタイムで MP4 (H.264 + AAC) に録画します。標準では Windows 内蔵機能を使うため ffmpeg.exe の用意は不要です。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
                                 <StackPanel Spacing="12" Margin="0,4,0,0">
-                                    <Grid ColumnDefinitions="Auto,*,Auto">
-                                        <TextBlock Text="FFmpeg パス:" VerticalAlignment="Center" Width="105"/>
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="録画エンジン:" VerticalAlignment="Center" Width="115"/>
+                                        <ComboBox x:Name="RecordingBackendComboBox" Grid.Column="1" Width="320" SelectionChanged="OnCaptureOptionsChanged">
+                                            <ComboBoxItem Content="Windows 標準 (内蔵・追加ファイル不要 / 既定)"/>
+                                            <ComboBoxItem Content="外部 FFmpeg (高画質 CRF 18・要 ffmpeg.exe)"/>
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid x:Name="FfmpegPathPanel" ColumnDefinitions="Auto,*,Auto">
+                                        <TextBlock Text="FFmpeg パス:" VerticalAlignment="Center" Width="115"/>
                                         <TextBox x:Name="FfmpegPathTextBox" Grid.Column="1" PlaceholderText="ffmpeg.exe のパス (空欄で PATH から自動検出)"
                                                  TextChanged="OnCaptureOptionsChanged"/>
                                         <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Content="参照..." Margin="8,0,0,0" Click="OnBrowseFfmpegClick"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="フレームレート:" VerticalAlignment="Center" Width="105"/>
+                                        <TextBlock Text="フレームレート:" VerticalAlignment="Center" Width="115"/>
                                         <ComboBox x:Name="FfmpegFpsComboBox" Grid.Column="1" Width="170" SelectionChanged="OnCaptureOptionsChanged">
                                             <ComboBoxItem Content="60 fps (フル)"/>
                                             <ComboBoxItem Content="30 fps (半分)"/>
                                         </ComboBox>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="録画解像度:" VerticalAlignment="Center" Width="105"/>
+                                        <TextBlock Text="録画解像度:" VerticalAlignment="Center" Width="115"/>
                                         <ComboBox x:Name="FfmpegScaleComboBox" Grid.Column="1" Width="170" SelectionChanged="OnCaptureOptionsChanged">
                                             <ComboBoxItem Content="100% (320x200)"/>
                                             <ComboBoxItem Content="150% (480x300)"/>
