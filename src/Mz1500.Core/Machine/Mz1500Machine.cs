@@ -121,6 +121,13 @@ public sealed class Mz1500Machine
     /// <summary>MZ-1R18 64 KB RAM file expansion board (ports EAh/EBh).</summary>
     public RamFileBoard RamFile { get; }
 
+    /// <summary>Enables or disables the optional MZ-1R18 64 KB RAM file board.</summary>
+    public bool RamFileEnabled
+    {
+        get => RamFile.Enabled;
+        set => RamFile.Enabled = value;
+    }
+
     /// <summary>MZ-1R12 32 KB CMOS RAM expansion board (ports F8h-FAh).</summary>
     public CmosRamBoard CmosRam { get; } = new();
 

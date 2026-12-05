@@ -128,6 +128,7 @@ public partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DropEvent, OnWindowDrop);
 
+        InitializeResponsiveMenu();
         InitializeStateAndRewind();
         Loaded += OnLoaded;
     }
@@ -358,8 +359,9 @@ public partial class MainWindow : Window
         }
 
         var pauseMark = runner.Paused ? "PAUSED  " : "";
-        StatsText.Text =
-            $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}%  {runner.FramesPerSecond,5:F1} fps  PC={machine.Cpu.Registers.PC:X4}h";
+        StatsText.Text = Bounds.Width < 540
+            ? $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}% {runner.FramesPerSecond,4:F1}fps"
+            : $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}%  {runner.FramesPerSecond,5:F1} fps  PC={machine.Cpu.Registers.PC:X4}h";
 
         // light the quick disk access lamp for a moment after every drive access
         if (machine.QuickDisk.ReadAccessLamp())
@@ -450,9 +452,9 @@ public partial class MainWindow : Window
         }
 
         windowStateBeforeFullscreen = WindowState;
-        MainMenu.IsVisible = false;
         StatusBar.IsVisible = false;
         WindowState = WindowState.FullScreen;
+        OnEnteredFullscreenOverlay();
     }
 
     private void ExitFullscreen()
@@ -463,7 +465,7 @@ public partial class MainWindow : Window
         }
 
         WindowState = windowStateBeforeFullscreen;
-        MainMenu.IsVisible = true;
+        OnExitedFullscreenOverlay();
         StatusBar.IsVisible = true;
     }
 
@@ -780,14 +782,14 @@ public partial class MainWindow : Window
     private void UpdateRecordingMenu()
     {
         var isRecording = recorder is { State: VideoRecordingState.Recording };
-        RecordingMenuItem.Header = isRecording
-            ? "Stop Video _Recording"
-            : "Start Video _Recording (MP4)...";
+        RecordingMenuLabel.Text = isRecording
+            ? "MP4 動画録画を停止"
+            : "MP4 動画録画を開始...";
         ToolTip.SetTip(
             RecordingMenuItem,
             isRecording && recorder is { } running
                 ? $"Recording to {running.OutputPath}"
-                : "Record screen and sound to MP4 via external ffmpeg.exe (Settings > Capture)");
+                : "外部 ffmpeg.exe を使って映像と音声を MP4 に録画 (Capture > 録画設定)");
     }
 
     /// <summary>Updates the REC lamp and elapsed time, and reports a recording
@@ -1227,6 +1229,7 @@ public partial class MainWindow : Window
             machine.SetOpmChipClock(settings.OpmClockReference ? Ym2151.ReferenceClockHz : Ym2151.StandardClockHz);
             machine.FloppyEnabled = settings.FloppyInterfaceEnabled;
             machine.CmosRamEnabled = settings.CmosRamEnabled;
+            machine.RamFileEnabled = settings.RamFileEnabled;
             if (cmosBytes is not null)
             {
                 machine.CmosRam.LoadBytes(cmosBytes);
@@ -1269,10 +1272,15 @@ public partial class MainWindow : Window
     /// <summary>Opens (or focuses) the non-modal settings dialog.</summary>
     private void OnSettingsClick(object? sender, RoutedEventArgs args) => OpenSettings();
 
-    private void OpenSettings()
+    private void OpenSettings(int? tabIndex = null)
     {
         if (settingsWindow is { IsVisible: true })
         {
+            if (tabIndex.HasValue)
+            {
+                settingsWindow.SelectTab(tabIndex.Value);
+            }
+
             settingsWindow.Activate();
             return;
         }
@@ -1286,6 +1294,11 @@ public partial class MainWindow : Window
 
             return Task.CompletedTask;
         });
+        if (tabIndex.HasValue)
+        {
+            settingsWindow.SelectTab(tabIndex.Value);
+        }
+
         settingsWindow.Show(this);
     }
 

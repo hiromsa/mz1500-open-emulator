@@ -15,6 +15,9 @@ public sealed class RamFileBoard(Func<byte> getHighAddressByte) : IIoPortDevice
     private readonly byte[] memory = new byte[Capacity];
     private ushort addressCounter;
 
+    /// <summary>When false, ports EAh-EBh behave as unpopulated open bus (FFh).</summary>
+    public bool Enabled { get; set; } = true;
+
     /// <summary>Direct access to the 64 KB SRAM contents.</summary>
     public byte[] Memory => memory;
 
@@ -31,12 +34,18 @@ public sealed class RamFileBoard(Func<byte> getHighAddressByte) : IIoPortDevice
         addressCounter = 0;
     }
 
-    public bool HandlesPort(int address) => address is 0xEA or 0xEB;
+    public bool HandlesPort(int address) => Enabled && address is 0xEA or 0xEB;
 
-    public byte ReadPort(int address) => address == 0xEA ? memory[addressCounter++] : (byte)0xFF;
+    public byte ReadPort(int address) =>
+        Enabled && address == 0xEA ? memory[addressCounter++] : (byte)0xFF;
 
     public void WritePort(int address, byte value)
     {
+        if (!Enabled)
+        {
+            return;
+        }
+
         if (address == 0xEB)
         {
             addressCounter = (ushort)((getHighAddressByte() << 8) | value);
@@ -49,12 +58,14 @@ public sealed class RamFileBoard(Func<byte> getHighAddressByte) : IIoPortDevice
 
     internal void SaveState(BinaryWriter writer)
     {
+        writer.Write(Enabled);
         writer.Write(addressCounter);
         writer.Write(memory);
     }
 
     internal void LoadState(BinaryReader reader)
     {
+        Enabled = reader.ReadBoolean();
         addressCounter = reader.ReadUInt16();
         reader.ReadExactly(memory);
     }

@@ -29,6 +29,7 @@ public class EmulatorSettingsTests
             Assert.False(settings.MztDropToTape);
             Assert.False(settings.FloppyInterfaceEnabled);
             Assert.True(settings.CmosRamEnabled);
+            Assert.True(settings.RamFileEnabled);
             Assert.Equal(0, settings.JoystickPort1Device);
             Assert.Equal(60, settings.FfmpegFramerate);
             Assert.True(settings.RewindEnabled);
@@ -83,6 +84,7 @@ public class EmulatorSettingsTests
                 MztDropToTape = true,
                 FloppyInterfaceEnabled = true,
                 CmosRamEnabled = false,
+                RamFileEnabled = false,
                 JoystickPort1Device = 2,
                 JoystickPort2Device = 1,
                 JoystickRapidFire = true,
@@ -130,6 +132,7 @@ public class EmulatorSettingsTests
             Assert.True(loaded.MztDropToTape);
             Assert.True(loaded.FloppyInterfaceEnabled);
             Assert.False(loaded.CmosRamEnabled);
+            Assert.False(loaded.RamFileEnabled);
             Assert.Equal(2, loaded.JoystickPort1Device);
             Assert.Equal(1, loaded.JoystickPort2Device);
             Assert.True(loaded.JoystickRapidFire);

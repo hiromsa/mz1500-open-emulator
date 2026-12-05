@@ -1,15 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Mz1500.Gui.SettingsWindow"
-        Title="Settings"
-        Width="580" Height="540"
+        Title="詳細設定 (Settings)"
+        Icon="/Assets/app.ico"
+        Width="630" Height="560"
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         ShowInTaskbar="False">
     <Grid RowDefinitions="*,Auto" Margin="16">
         <TabControl x:Name="SettingsTabControl" Grid.Row="0" SelectionChanged="OnTabSelectionChanged">
             <!-- 1. System Tab -->
-            <TabItem Header="System">
+            <TabItem Header="システム">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- ROM Folder Card -->
@@ -17,11 +18,11 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="ROM Directory" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="Folder containing IPL.ROM, FONT.ROM and EXT.ROM" FontSize="12" Opacity="0.7"/>
+                                <TextBlock Text="ROM フォルダ" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="IPL.ROM / FONT.ROM / EXT.ROM が入ったフォルダを指定します。" FontSize="12" Opacity="0.7"/>
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
                                     <TextBox x:Name="RomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"/>
-                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseRomClick"/>
+                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Content="参照..." Margin="8,0,0,0" Click="OnBrowseRomClick"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -31,24 +32,30 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Expansion Hardware" FontWeight="Bold" FontSize="14"/>
-                                <CheckBox x:Name="OpmEnabledCheckBox" Content="Enable MZ-1E30 YM2151 (OPM sound board)"
+                                <TextBlock Text="拡張ハードウェア" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="OpmEnabledCheckBox" Content="ACZ-8BS1MZ FM音源ボード (YM2151 / OPM) を有効化"
+                                          ToolTip.Tip="ぽよこまだんな氏 開発の拡張 FM音源ボード (ACZ-8BS1MZ)"
                                           IsCheckedChanged="OnOpmSettingsChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="16">
-                                    <TextBlock Text="Clock:" VerticalAlignment="Center" FontSize="12"/>
-                                    <RadioButton x:Name="OpmClockReferenceRadio" Content="4.00 MHz (X1 / reference)"
+                                    <TextBlock Text="動作クロック:" VerticalAlignment="Center" FontSize="12"/>
+                                    <RadioButton x:Name="OpmClockReferenceRadio" Content="4.00 MHz (X1 / 標準)"
                                                  GroupName="OpmClock" IsCheckedChanged="OnOpmSettingsChanged"/>
-                                    <RadioButton x:Name="OpmClockStandardRadio" Content="3.58 MHz (standard)"
+                                    <RadioButton x:Name="OpmClockStandardRadio" Content="3.58 MHz (NTSC 標準)"
                                                  GroupName="OpmClock" IsCheckedChanged="OnOpmSettingsChanged"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
-                                    <CheckBox x:Name="FloppyEnabledCheckBox" Content="Enable MZ-1E05 (Floppy disk interface, I/O D8h-DFh)"
+                                    <CheckBox x:Name="FloppyEnabledCheckBox" Content="MZ-1E05 フロッピーディスク I/F (D8h-DFh) を有効化"
                                               IsCheckedChanged="OnFloppySettingsChanged"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
-                                    <CheckBox x:Name="CmosRamEnabledCheckBox" Content="Enable MZ-1R12 (32 KB CMOS RAM board)"
+                                    <CheckBox x:Name="CmosRamEnabledCheckBox" Content="MZ-1R12 32KB CMOS RAM ボードを有効化"
                                               IsCheckedChanged="OnCmosSettingsChanged"/>
-                                    <Button x:Name="ClearCmosButton" Content="Clear CMOS" Click="OnClearCmosClick"/>
+                                    <Button x:Name="ClearCmosButton" Content="CMOS 消去" Click="OnClearCmosClick"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                    <CheckBox x:Name="RamFileEnabledCheckBox" Content="MZ-1R18 64KB RAM ファイルボードを有効化"
+                                              IsCheckedChanged="OnRamFileSettingsChanged"/>
+                                    <Button x:Name="ClearRamFileButton" Content="RAM ファイル消去" Click="OnClearRamFileClick"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -58,13 +65,13 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Appearance" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="外観" FontWeight="Bold" FontSize="14"/>
                                 <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
-                                    <TextBlock Text="UI Theme:" VerticalAlignment="Center" Width="90"/>
+                                    <TextBlock Text="UI テーマ:" VerticalAlignment="Center" Width="90"/>
                                     <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Width="180" SelectionChanged="OnThemeChanged">
-                                        <ComboBoxItem Content="Dark"/>
-                                        <ComboBoxItem Content="Light"/>
-                                        <ComboBoxItem Content="Follow System"/>
+                                        <ComboBoxItem Content="ダーク (Dark)"/>
+                                        <ComboBoxItem Content="ライト (Light)"/>
+                                        <ComboBoxItem Content="システム設定に従う"/>
                                     </ComboBox>
                                 </Grid>
                             </StackPanel>
@@ -74,7 +81,7 @@
             </TabItem>
 
             <!-- 2. Sound Tab -->
-            <TabItem Header="Sound">
+            <TabItem Header="サウンド">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Volume & Pan Card -->
@@ -82,10 +89,10 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="Volume &amp; Pan" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                                <TextBlock Text="音量・ステレオ定位 (パン)" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
                                 
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
-                                    <TextBlock Text="Master" VerticalAlignment="Center" Width="72"/>
+                                    <TextBlock Text="マスター" VerticalAlignment="Center" Width="72"/>
                                     <Slider x:Name="MasterSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
                                     <TextBlock x:Name="MasterValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
@@ -95,7 +102,7 @@
                                     <Slider x:Name="Dcsg1Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
                                     <TextBlock x:Name="Dcsg1Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                     <StackPanel Grid.Column="3" Width="120" Margin="12,0,0,0"
-                                                ToolTip.Tip="Stereo pan: stock MZ-1500 is DCSG 1 = Left, DCSG 2 = Right">
+                                                ToolTip.Tip="ステレオ定位: MZ-1500 標準は DCSG 1 = 左 / DCSG 2 = 右">
                                         <Slider x:Name="Dcsg1PanSlider" Minimum="-2" Maximum="2" Value="0" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight" ValueChanged="OnPanChanged"/>
                                         <Grid Margin="4,0,4,0">
@@ -120,7 +127,7 @@
                                     <Slider x:Name="Dcsg2Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
                                     <TextBlock x:Name="Dcsg2Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                     <StackPanel Grid.Column="3" Width="120" Margin="12,0,0,0"
-                                                ToolTip.Tip="Stereo pan: stock MZ-1500 is DCSG 1 = Left, DCSG 2 = Right">
+                                                ToolTip.Tip="ステレオ定位: MZ-1500 標準は DCSG 1 = 左 / DCSG 2 = 右">
                                         <Slider x:Name="Dcsg2PanSlider" Minimum="-2" Maximum="2" Value="0" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight" ValueChanged="OnPanChanged"/>
                                         <Grid Margin="4,0,4,0">
@@ -159,16 +166,16 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="DCSG Sound Style" FontWeight="Bold" FontSize="14"/>
-                                <CheckBox x:Name="DcsgWavetableCheckBox" Content="Wavetable tones (modern sound; off = stock square wave)"
+                                <TextBlock Text="DCSG 音色スタイル" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="DcsgWavetableCheckBox" Content="ウェーブテーブル音源を使用 (OFF = 実機矩形波)"
                                           IsCheckedChanged="OnDcsgStyleChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
-                                    <TextBlock Text="Waveform:" VerticalAlignment="Center"/>
-                                    <ComboBox x:Name="DcsgWaveformComboBox" MinWidth="180" SelectionChanged="OnDcsgStyleChanged">
-                                        <ComboBoxItem Content="Square (retro)"/>
-                                        <ComboBoxItem Content="Rounded saw"/>
-                                        <ComboBoxItem Content="Pulse + triangle"/>
-                                        <ComboBoxItem Content="Pulse stack (rich harmonics)"/>
+                                    <TextBlock Text="波形:" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="DcsgWaveformComboBox" MinWidth="210" SelectionChanged="OnDcsgStyleChanged">
+                                        <ComboBoxItem Content="矩形波 (レトロ)"/>
+                                        <ComboBoxItem Content="丸みのあるノコギリ波"/>
+                                        <ComboBoxItem Content="パルス + 三角波"/>
+                                        <ComboBoxItem Content="パルススタック (倍音豊か)"/>
                                     </ComboBox>
                                 </StackPanel>
                             </StackPanel>
@@ -179,22 +186,22 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="Reverb (Master Output)" FontWeight="Bold" FontSize="14"/>
-                                <CheckBox x:Name="ReverbEnabledCheckBox" Content="Enabled (algorithmic reverb applied to all sound sources)"
+                                <TextBlock Text="マスターリバーブ (全音源に適用)" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="ReverbEnabledCheckBox" Content="リバーブを有効にする (残響効果)"
                                           IsCheckedChanged="OnReverbChanged"/>
                                 
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
-                                    <TextBlock Text="Wet" VerticalAlignment="Center" Width="72"/>
+                                    <TextBlock Text="残響量 (Wet)" VerticalAlignment="Center" Width="110"/>
                                     <Slider x:Name="ReverbWetSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
                                     <TextBlock x:Name="ReverbWetValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
-                                    <TextBlock Text="Room size" VerticalAlignment="Center" Width="72"/>
+                                    <TextBlock Text="部屋の広さ" VerticalAlignment="Center" Width="110"/>
                                     <Slider x:Name="ReverbRoomSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
                                     <TextBlock x:Name="ReverbRoomValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
-                                    <TextBlock Text="Damping" VerticalAlignment="Center" Width="72"/>
+                                    <TextBlock Text="高域減衰" VerticalAlignment="Center" Width="110"/>
                                     <Slider x:Name="ReverbDampingSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnReverbChanged"/>
                                     <TextBlock x:Name="ReverbDampingValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
@@ -205,7 +212,7 @@
             </TabItem>
 
             <!-- 3. Media Tab -->
-            <TabItem Header="Media">
+            <TabItem Header="メディア">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Quick Disk Auto Key Card -->
@@ -213,17 +220,17 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Quick Disk Auto Key" FontWeight="Bold" FontSize="14"/>
-                                <CheckBox x:Name="QdAutoKeyEnabledCheckBox" Content="Type keys automatically when a Quick Disk is inserted"
+                                <TextBlock Text="クイックディスク 自動キー入力" FontWeight="Bold" FontSize="14"/>
+                                <CheckBox x:Name="QdAutoKeyEnabledCheckBox" Content="クイックディスク挿入時に指定キーを自動入力する"
                                           IsCheckedChanged="OnQdAutoKeyChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
-                                    <TextBlock Text="Keys:" VerticalAlignment="Center"/>
+                                    <TextBlock Text="入力文字:" VerticalAlignment="Center"/>
                                     <TextBox x:Name="QdAutoKeyTextBox" Width="140" MaxLength="10" TextChanged="OnQdAutoKeyChanged"/>
-                                    <TextBlock Text="(default: q)" VerticalAlignment="Center" Opacity="0.7"/>
+                                    <TextBlock Text="(既定: q)" VerticalAlignment="Center" Opacity="0.7"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="24">
-                                    <CheckBox x:Name="QdAutoKeySpaceCheckBox" Content="Space key" IsCheckedChanged="OnQdAutoKeyChanged"/>
-                                    <CheckBox x:Name="QdAutoKeyEnterCheckBox" Content="Enter key" IsCheckedChanged="OnQdAutoKeyChanged"/>
+                                    <CheckBox x:Name="QdAutoKeySpaceCheckBox" Content="Space キー" IsCheckedChanged="OnQdAutoKeyChanged"/>
+                                    <CheckBox x:Name="QdAutoKeyEnterCheckBox" Content="Enter キー" IsCheckedChanged="OnQdAutoKeyChanged"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -233,14 +240,14 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="Cassette Tape (CMT) Options" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="Tape automation, turbo loading, and .mzt drag &amp; drop routing." FontSize="12" Opacity="0.7"/>
+                                <TextBlock Text="カセットテープ (CMT) 設定" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="自動キー入力、高速ロード、.mzt ドロップ時の挿入先を設定します。" FontSize="12" Opacity="0.7"/>
                                 <StackPanel Spacing="8" Margin="0,4,0,0">
-                                    <CheckBox x:Name="TapeAutoKeyCheckBox" Content="Type 'C' automatically when tape is inserted"
+                                    <CheckBox x:Name="TapeAutoKeyCheckBox" Content="テープ挿入時に 'C' を自動入力する"
                                               IsCheckedChanged="OnTapeOptionsChanged"/>
-                                    <CheckBox x:Name="TapeFastLoadCheckBox" Content="Fast turbo loading (bypass real-time audio playback)"
+                                    <CheckBox x:Name="TapeFastLoadCheckBox" Content="高速ターボロード (実時間再生をスキップして高速読込)"
                                               IsCheckedChanged="OnTapeOptionsChanged"/>
-                                    <CheckBox x:Name="MztDropToTapeCheckBox" Content="Mount dropped .mzt files to Cassette Tape (hold Shift to toggle)"
+                                    <CheckBox x:Name="MztDropToTapeCheckBox" Content="ドロップした .mzt ファイルをテープへ挿入する (Shift キーで切替)"
                                               IsCheckedChanged="OnTapeOptionsChanged"/>
                                 </StackPanel>
                             </StackPanel>
@@ -250,7 +257,7 @@
             </TabItem>
 
             <!-- 4. Input Tab [Coming Soon] -->
-            <TabItem Header="Input">
+            <TabItem Header="入力">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Joystick Card [Coming Soon] -->
@@ -259,30 +266,30 @@
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="Joystick (MZ-1X03) Emulation" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                    <TextBlock Text="ジョイスティック (MZ-1X03) エミュレーション" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                                     <Border Background="#2B3340" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
                                         <TextBlock Text="Coming Soon" FontSize="11" Foreground="#FF9800" FontWeight="SemiBold"/>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Text="Sharp MZ-1X03 joystick port emulation and host controller mapping." FontSize="12" Opacity="0.7"/>
+                                <TextBlock Text="シャープ MZ-1X03 ジョイスティックポートおよびホストコントローラ割り当て設定。" FontSize="12" Opacity="0.7"/>
 
                                 <StackPanel Spacing="12" Margin="0,4,0,0">
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="Port 1 Device:" VerticalAlignment="Center" Width="100"/>
-                                        <ComboBox x:Name="JoyPort1ComboBox" Grid.Column="1" Width="220" SelectionChanged="OnJoystickOptionsChanged">
-                                            <ComboBoxItem Content="Disabled"/>
-                                            <ComboBoxItem Content="Host Gamepad 1"/>
-                                            <ComboBoxItem Content="Keyboard (Cursor / Tenkey)"/>
+                                        <TextBlock Text="ポート 1:" VerticalAlignment="Center" Width="90"/>
+                                        <ComboBox x:Name="JoyPort1ComboBox" Grid.Column="1" Width="240" SelectionChanged="OnJoystickOptionsChanged">
+                                            <ComboBoxItem Content="無効 (Disabled)"/>
+                                            <ComboBoxItem Content="ゲームパッド 1"/>
+                                            <ComboBoxItem Content="キーボード (カーソル / テンキー)"/>
                                         </ComboBox>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="Port 2 Device:" VerticalAlignment="Center" Width="100"/>
-                                        <ComboBox x:Name="JoyPort2ComboBox" Grid.Column="1" Width="220" SelectionChanged="OnJoystickOptionsChanged">
-                                            <ComboBoxItem Content="Disabled"/>
-                                            <ComboBoxItem Content="Host Gamepad 2"/>
+                                        <TextBlock Text="ポート 2:" VerticalAlignment="Center" Width="90"/>
+                                        <ComboBox x:Name="JoyPort2ComboBox" Grid.Column="1" Width="240" SelectionChanged="OnJoystickOptionsChanged">
+                                            <ComboBoxItem Content="無効 (Disabled)"/>
+                                            <ComboBoxItem Content="ゲームパッド 2"/>
                                         </ComboBox>
                                     </Grid>
-                                    <CheckBox x:Name="JoyRapidFireCheckBox" Content="Enable rapid fire for Trigger A / B"
+                                    <CheckBox x:Name="JoyRapidFireCheckBox" Content="トリガー A / B の連射機能を有効にする"
                                               IsCheckedChanged="OnJoystickOptionsChanged"/>
                                 </StackPanel>
                             </StackPanel>
@@ -291,35 +298,34 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 5. Capture Tab [Coming Soon] -->
-            <TabItem Header="Capture">
+            <!-- 5. Capture Tab -->
+            <TabItem Header="録画・撮影">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
-                        <!-- Video Recording Card [Coming Soon] -->
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="MP4 Video Recording (FFmpeg)" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="The screen (320×200) and the sound (48 kHz stereo) are streamed in real time to an external ffmpeg.exe, which encodes them into an MP4 (H.264 + AAC)." FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                                <TextBlock Text="MP4 動画録画 (FFmpeg)" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="ゲーム画面 (320×200) と音声 (48 kHz ステレオ) を外部 ffmpeg.exe へリアルタイム送信し、MP4 (H.264 + AAC) にエンコードします。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
                                 <StackPanel Spacing="12" Margin="0,4,0,0">
                                     <Grid ColumnDefinitions="Auto,*,Auto">
-                                        <TextBlock Text="FFmpeg Path:" VerticalAlignment="Center" Width="100"/>
-                                        <TextBox x:Name="FfmpegPathTextBox" Grid.Column="1" PlaceholderText="ffmpeg.exe path (auto-detect in PATH)"
+                                        <TextBlock Text="FFmpeg パス:" VerticalAlignment="Center" Width="105"/>
+                                        <TextBox x:Name="FfmpegPathTextBox" Grid.Column="1" PlaceholderText="ffmpeg.exe のパス (空欄で PATH から自動検出)"
                                                  TextChanged="OnCaptureOptionsChanged"/>
-                                        <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseFfmpegClick"/>
+                                        <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Content="参照..." Margin="8,0,0,0" Click="OnBrowseFfmpegClick"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="Framerate:" VerticalAlignment="Center" Width="100"/>
-                                        <ComboBox x:Name="FfmpegFpsComboBox" Grid.Column="1" Width="160" SelectionChanged="OnCaptureOptionsChanged">
-                                            <ComboBoxItem Content="60 fps (Full)"/>
-                                            <ComboBoxItem Content="30 fps (Half)"/>
+                                        <TextBlock Text="フレームレート:" VerticalAlignment="Center" Width="105"/>
+                                        <ComboBox x:Name="FfmpegFpsComboBox" Grid.Column="1" Width="170" SelectionChanged="OnCaptureOptionsChanged">
+                                            <ComboBoxItem Content="60 fps (フル)"/>
+                                            <ComboBoxItem Content="30 fps (半分)"/>
                                         </ComboBox>
                                     </Grid>
-                                                                        <Grid ColumnDefinitions="Auto,*">
-                                        <TextBlock Text="Resolution:" VerticalAlignment="Center" Width="100"/>
-                                        <ComboBox x:Name="FfmpegScaleComboBox" Grid.Column="1" Width="160" SelectionChanged="OnCaptureOptionsChanged">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Text="録画解像度:" VerticalAlignment="Center" Width="105"/>
+                                        <ComboBox x:Name="FfmpegScaleComboBox" Grid.Column="1" Width="170" SelectionChanged="OnCaptureOptionsChanged">
                                             <ComboBoxItem Content="100% (320x200)"/>
                                             <ComboBoxItem Content="150% (480x300)"/>
                                             <ComboBoxItem Content="200% (640x400)"/>
@@ -329,9 +335,9 @@
                                             <ComboBoxItem Content="400% (1280x800)"/>
                                         </ComboBox>
                                     </Grid>
-<CheckBox x:Name="FfmpegRecordCrtCheckBox" Content="Capture the displayed screen effects (CRT Royale / SmoothPixel)"
-                                              IsChecked="False"
-                                              ToolTip.Tip="When enabled the recording renders the screen style selected in the View menu: CRT Royale through an offscreen shader render, SmoothPixel through Scale2x. Higher resolutions need more CPU while recording"/>
+                                    <CheckBox x:Name="FfmpegRecordCrtCheckBox" Content="表示中の画面エフェクトを録画に含める (CRT Royale / スムースピクセル)"
+                                              IsChecked="False" IsCheckedChanged="OnCaptureOptionsChanged"
+                                              ToolTip.Tip="有効にすると Screen メニューで選んだエフェクト付きで録画します。高解像度ほど録画時の CPU 負荷が上がります。"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -340,56 +346,56 @@
             </TabItem>
 
             <!-- 6. State / Rewind Tab -->
-            <TabItem Header="State &amp; Rewind">
+            <TabItem Header="ステート・巻き戻し">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="Rewind &amp; Step Forward" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="Records rolling machine snapshots in memory so you can step backward (F8) before mistakes and step forward (F10) if you rewound too far."
+                                <TextBlock Text="巻き戻し &amp; 進め直し (Rewind / Step Forward)" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock Text="プレイ中の状態をメモリへ定期記録し、ミス前の数フレーム巻き戻し (F8) や、戻し過ぎた分の進め直し (F10) を行えます。"
                                            FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
-                                <CheckBox x:Name="RewindEnabledCheckBox" Content="Enable rewind history"
+                                <CheckBox x:Name="RewindEnabledCheckBox" Content="巻き戻し履歴を有効にする"
                                           IsCheckedChanged="OnRewindOptionsChanged"/>
 
                                 <Grid ColumnDefinitions="Auto,*" Margin="24,0,0,0">
-                                    <TextBlock Text="Snapshot interval:" VerticalAlignment="Center" Width="130"/>
-                                    <ComboBox x:Name="RewindIntervalComboBox" Grid.Column="1" Width="220" SelectionChanged="OnRewindOptionsChanged">
-                                        <ComboBoxItem Content="Every 1 frame (~17 ms)"/>
-                                        <ComboBoxItem Content="Every 3 frames (~50 ms)"/>
-                                        <ComboBoxItem Content="Every 5 frames (~83 ms, default)"/>
-                                        <ComboBoxItem Content="Every 10 frames (~167 ms)"/>
-                                        <ComboBoxItem Content="Every 15 frames (~250 ms)"/>
+                                    <TextBlock Text="記録間隔:" VerticalAlignment="Center" Width="110"/>
+                                    <ComboBox x:Name="RewindIntervalComboBox" Grid.Column="1" Width="250" SelectionChanged="OnRewindOptionsChanged">
+                                        <ComboBoxItem Content="1 フレームごと (約 17 ms)"/>
+                                        <ComboBoxItem Content="3 フレームごと (約 50 ms)"/>
+                                        <ComboBoxItem Content="5 フレームごと (約 83 ms・既定)"/>
+                                        <ComboBoxItem Content="10 フレームごと (約 167 ms)"/>
+                                        <ComboBoxItem Content="15 フレームごと (約 250 ms)"/>
                                     </ComboBox>
                                 </Grid>
 
                                 <Grid ColumnDefinitions="Auto,*" Margin="24,0,0,0">
-                                    <TextBlock Text="History window:" VerticalAlignment="Center" Width="130"/>
-                                    <ComboBox x:Name="RewindDurationComboBox" Grid.Column="1" Width="220" SelectionChanged="OnRewindOptionsChanged">
-                                        <ComboBoxItem Content="15 seconds"/>
-                                        <ComboBoxItem Content="30 seconds"/>
-                                        <ComboBoxItem Content="60 seconds (default)"/>
-                                        <ComboBoxItem Content="120 seconds"/>
+                                    <TextBlock Text="保持時間:" VerticalAlignment="Center" Width="110"/>
+                                    <ComboBox x:Name="RewindDurationComboBox" Grid.Column="1" Width="250" SelectionChanged="OnRewindOptionsChanged">
+                                        <ComboBoxItem Content="15 秒"/>
+                                        <ComboBoxItem Content="30 秒"/>
+                                        <ComboBoxItem Content="60 秒 (既定)"/>
+                                        <ComboBoxItem Content="120 秒"/>
                                     </ComboBox>
                                 </Grid>
 
                                 <StackPanel Margin="24,4,0,0" Spacing="6">
-                                    <TextBlock Text="When rewind key (F8 / F10) is released:" FontSize="12" Opacity="0.85"/>
+                                    <TextBlock Text="巻き戻しキー (F8 / F10) を離したときの動作:" FontSize="12" Opacity="0.85"/>
                                     <RadioButton x:Name="RewindResumeOnReleaseRadio"
-                                                 Content="Resume gameplay immediately (default)"
+                                                 Content="キーを離した瞬間にすぐゲームを再開する (既定)"
                                                  GroupName="RewindReleaseBehavior"
                                                  IsCheckedChanged="OnRewindOptionsChanged"/>
                                     <RadioButton x:Name="RewindStayPausedRadio"
-                                                 Content="Stay paused for fine adjustment (resume with Ctrl+P)"
+                                                 Content="一時停止のまま待機して微調整する (Ctrl+P で再開)"
                                                  GroupName="RewindReleaseBehavior"
                                                  IsCheckedChanged="OnRewindOptionsChanged"/>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
                                     <TextBlock x:Name="RewindStatsText" Text="" VerticalAlignment="Center" FontSize="12" Opacity="0.75"/>
-                                    <Button x:Name="ClearRewindButton" Content="Clear History" Click="OnClearRewindHistoryClick"/>
+                                    <Button x:Name="ClearRewindButton" Content="履歴をクリア" Click="OnClearRewindHistoryClick"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -400,7 +406,7 @@
 
         <!-- Bottom Action Bar -->
         <Border Grid.Row="1" Margin="0,14,0,0">
-            <Button Content="Close" HorizontalAlignment="Right" MinWidth="88" Click="OnCloseClick"/>
+            <Button Content="閉じる" HorizontalAlignment="Right" MinWidth="88" Click="OnCloseClick"/>
         </Border>
     </Grid>
 </Window>

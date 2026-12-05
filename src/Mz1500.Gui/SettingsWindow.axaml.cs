@@ -40,6 +40,21 @@ public partial class SettingsWindow : Window
         this.machine = machine;
         this.onRomDirectoryChanged = onRomDirectoryChanged;
 
+        LoadFromSettings();
+
+        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>Switches the visible tab (0=System, 1=Sound, 2=Media, 3=Input, 4=Capture, 5=State).</summary>
+    public void SelectTab(int tabIndex)
+    {
+        LoadFromSettings();
+        SettingsTabControl.SelectedIndex = Math.Clamp(tabIndex, 0, 5);
+    }
+
+    /// <summary>Refreshes all UI controls from the current <see cref="EmulatorSettings"/>.</summary>
+    public void LoadFromSettings()
+    {
         loading = true;
 
         // Restore tab position
@@ -52,6 +67,7 @@ public partial class SettingsWindow : Window
         OpmClockStandardRadio.IsChecked = !settings.OpmClockReference;
         FloppyEnabledCheckBox.IsChecked = settings.FloppyInterfaceEnabled;
         CmosRamEnabledCheckBox.IsChecked = settings.CmosRamEnabled;
+        RamFileEnabledCheckBox.IsChecked = settings.RamFileEnabled;
         ThemeComboBox.SelectedIndex = settings.ThemeVariant switch
         {
             "Light" => 1,
@@ -124,8 +140,6 @@ public partial class SettingsWindow : Window
         UpdateReverbLabels();
         UpdateQdAutoKeyControlsEnabled();
 
-        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
-
         loading = false;
     }
 
@@ -155,7 +169,7 @@ public partial class SettingsWindow : Window
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Select the folder containing IPL.ROM / FONT.ROM / EXT.ROM",
+            Title = "IPL.ROM / FONT.ROM / EXT.ROM が入ったフォルダを選択",
             AllowMultiple = false,
         });
 
@@ -242,6 +256,22 @@ public partial class SettingsWindow : Window
         {
         }
     }
+
+    private void OnRamFileSettingsChanged(object? sender, RoutedEventArgs args)
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        var enabled = RamFileEnabledCheckBox.IsChecked == true;
+        settings.RamFileEnabled = enabled;
+        settings.Save();
+        runner.Invoke(() => machine.RamFileEnabled = enabled);
+    }
+
+    private void OnClearRamFileClick(object? sender, RoutedEventArgs args) =>
+        runner.Invoke(machine.RamFile.Clear);
 
     private void OnThemeChanged(object? sender, SelectionChangedEventArgs args)
     {
@@ -477,12 +507,12 @@ public partial class SettingsWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Select ffmpeg executable",
+            Title = "ffmpeg 実行ファイルを選択",
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Executable files") { Patterns = ["*.exe"] },
-                new FilePickerFileType("All files") { Patterns = ["*"] },
+                new FilePickerFileType("実行ファイル") { Patterns = ["*.exe"] },
+                new FilePickerFileType("すべてのファイル") { Patterns = ["*"] },
             ],
         });
 
@@ -555,8 +585,8 @@ public partial class SettingsWindow : Window
 
         var mb = runner.Rewind.EstimatedMemoryBytes / (1024.0 * 1024.0);
         RewindStatsText.Text = enabled
-            ? $"Buffered: {runner.Rewind.Count} / {runner.Rewind.MaxEntries} snapshots ({mb:F1} MB)"
-            : "Rewind history disabled";
+            ? $"記録済み: {runner.Rewind.Count} / {runner.Rewind.MaxEntries} スナップショット ({mb:F1} MB)"
+            : "巻き戻し履歴は無効です";
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs args) => Close();

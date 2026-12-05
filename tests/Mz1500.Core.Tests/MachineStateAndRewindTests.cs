@@ -69,6 +69,7 @@ public class MachineStateAndRewindTests : IDisposable
         var statePath = Path.Combine(tempDir, "test_state.mzstate");
 
         var reference = CreateBootedLoopMachine();
+        reference.RamFileEnabled = false;
         reference.RamFile.Memory[0x1234] = 0xAB;
         reference.CmosRam.Memory[0x0456] = 0xCD;
         reference.Memory.Vram[0x0010] = 0x41;
@@ -102,6 +103,7 @@ public class MachineStateAndRewindTests : IDisposable
         restored.Reset();
         var loadedMeta = MachineStateSerializer.LoadFromFile(restored, statePath);
         Assert.Equal(12, loadedMeta.FrameCount);
+        Assert.False(restored.RamFileEnabled);
         Assert.Equal(0xAB, restored.RamFile.Memory[0x1234]);
         Assert.Equal(0xCD, restored.CmosRam.Memory[0x0456]);
         Assert.Equal(0x41, restored.Memory.Vram[0x0010]);

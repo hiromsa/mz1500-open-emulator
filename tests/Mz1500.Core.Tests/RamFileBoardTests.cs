@@ -38,4 +38,32 @@ public class RamFileBoardTests
         board.WritePort(0xEB, 0xFF);
         Assert.Equal(0x5A, board.ReadPort(0xEA));
     }
+
+    [Fact]
+    public void DisabledBoard_ActsAsOpenBusWithoutModifyingMemory()
+    {
+        byte regB = 0;
+        var board = new RamFileBoard(() => regB);
+        board.WritePort(0xEB, 0x00);
+        board.WritePort(0xEA, 0x42);
+        Assert.Equal((ushort)0x0001, board.AddressCounter);
+
+        board.Enabled = false;
+        Assert.False(board.HandlesPort(0xEA));
+        Assert.False(board.HandlesPort(0xEB));
+        Assert.Equal((byte)0xFF, board.ReadPort(0xEA));
+        Assert.Equal((byte)0xFF, board.ReadPort(0xEB));
+
+        regB = 0x55;
+        board.WritePort(0xEB, 0xAA);
+        board.WritePort(0xEA, 0x99);
+        Assert.Equal((ushort)0x0001, board.AddressCounter);
+        Assert.Equal((byte)0x42, board.Memory[0]);
+
+        board.Enabled = true;
+        board.WritePort(0xEB, 0x00);
+        regB = 0x00;
+        board.WritePort(0xEB, 0x00);
+        Assert.Equal((byte)0x42, board.ReadPort(0xEA));
+    }
 }

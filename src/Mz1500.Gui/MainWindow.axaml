@@ -3,133 +3,715 @@
         xmlns:local="clr-namespace:Mz1500.Gui"
         x:Class="Mz1500.Gui.MainWindow"
         Title="MZ-1500 Emulator"
-        Width="800" Height="560"
+        Icon="/Assets/app.ico"
+        Width="940" Height="580"
         MinWidth="160" MinHeight="160"
         Focusable="True"
         Closed="OnClosed">
-    <DockPanel>
-        <Menu x:Name="MainMenu" DockPanel.Dock="Top">
-            <!-- Machine Menu -->
-            <MenuItem Header="_Machine">
-                <MenuItem x:Name="PauseMenuItem" Header="_Pause" InputGesture="Ctrl+P" IsChecked="False" ToggleType="CheckBox" Click="OnPauseClick"/>
-                <MenuItem Header="_Reset" InputGesture="F12" Click="OnResetClick"/>
-                <Separator/>
-                <MenuItem Header="Sett_ings..." InputGesture="Ctrl+," Click="OnSettingsClick"/>
-                <Separator/>
-                <MenuItem Header="E_xit" Click="OnExitClick"/>
-            </MenuItem>
+    <Grid x:Name="RootGrid" RowDefinitions="Auto,*,Auto" ClipToBounds="True">
+        <Menu x:Name="MainMenu" Grid.Row="0" ZIndex="10">
+            <Menu.RenderTransform>
+                <TranslateTransform Y="0"/>
+            </Menu.RenderTransform>
+            <Menu.Styles>
+                <Style Selector="Menu#MainMenu &gt; MenuItem">
+                    <Setter Property="Padding" Value="7,5"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                    <Setter Property="FontSize" Value="12.5"/>
+                </Style>
+                <Style Selector="Menu#MainMenu.compact &gt; MenuItem">
+                    <Setter Property="Padding" Value="4,5"/>
+                    <Setter Property="MinWidth" Value="0"/>
+                </Style>
+                <Style Selector="Menu#MainMenu.fullscreen-overlay">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}"/>
+                    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                </Style>
+            </Menu.Styles>
 
-            <!-- Floppy Disk Menu -->
-            <MenuItem x:Name="FdMenu" Header="_FD">
-                <MenuItem x:Name="Fd1Menu" Header="Drive _1 (FD1)">
-                    <MenuItem Header="_Insert..." Click="OnInsertFd1Click"/>
-                    <MenuItem Header="_Eject" Click="OnEjectFd1Click"/>
-                    <MenuItem x:Name="Fd1ProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd1Click"/>
-                    <MenuItem x:Name="Fd1BankMenu" Header="Select _Bank" IsVisible="False"/>
-                    <Separator/>
-                    <MenuItem x:Name="Fd1RecentMenu" Header="_Recent Files"/>
+            <!-- 1. Machine (MZ標準) -->
+            <MenuItem ToolTip.Tip="Machine — エミュレータ本体・リセット・設定 (MZ-1500 標準)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_Machine" IconPath="{x:Static local:MenuIcons.Machine}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem x:Name="PauseMenuItem" InputGesture="Ctrl+P" IsChecked="False" ToggleType="CheckBox" Click="OnPauseClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="一時停止 / 再開 (_Pause)" Category="Emulator"/>
+                    </MenuItem.Header>
                 </MenuItem>
-                <MenuItem x:Name="Fd2Menu" Header="Drive _2 (FD2)">
-                    <MenuItem Header="_Insert..." Click="OnInsertFd2Click"/>
-                    <MenuItem Header="_Eject" Click="OnEjectFd2Click"/>
-                    <MenuItem x:Name="Fd2ProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd2Click"/>
-                    <MenuItem x:Name="Fd2BankMenu" Header="Select _Bank" IsVisible="False"/>
-                    <Separator/>
-                    <MenuItem x:Name="Fd2RecentMenu" Header="_Recent Files"/>
+                <MenuItem InputGesture="F12" Click="OnResetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Reset}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="本体リセット (_Reset)" Category="Standard"/>
+                    </MenuItem.Header>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="Create Blank _2D Disk..." Click="OnCreateBlank2dClick"/>
-                <MenuItem Header="Create Blank 2_DD Disk..." Click="OnCreateBlank2ddClick"/>
+                <MenuItem Click="OnSelectRomFolderClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ROM フォルダを選択..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+," Click="OnSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="詳細設定 (_Settings)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem Header="Convert ._MZT / .QDF to Bootable .D88..." Click="OnConvertToBootableD88Click"/>
+                <MenuItem Click="OnExitClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.PowerExit}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="終了 (E_xit)" Category="Standard" ShowBadge="False"/>
+                    </MenuItem.Header>
+                </MenuItem>
             </MenuItem>
 
-            <!-- Quick Disk Menu -->
-            <MenuItem x:Name="QdMenu" Header="_QD">
-                <MenuItem Header="_Insert..." Click="OnInsertQuickDiskClick"/>
-                <MenuItem Header="_Eject" Click="OnEjectQuickDiskClick"/>
-                <MenuItem x:Name="QdProtectMenuItem" Header="_Write Protected" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectQdClick"/>
+            <!-- 2. Hardware (MZ拡張) -->
+            <MenuItem x:Name="HardwareMenu" SubmenuOpened="OnHardwareMenuOpened"
+                      ToolTip.Tip="接続可能な拡張ハードウェアの ON/OFF (MZ-1500 拡張機能)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_Hardware" IconPath="{x:Static local:MenuIcons.Hardware}" Category="Expansion"/>
+                </MenuItem.Header>
+                <MenuItem x:Name="HwOpmMenuItem" ToggleType="CheckBox" Click="OnToggleOpmHardwareClick"
+                          ToolTip.Tip="ぽよこまだんな氏 開発の MZ-1500 用 FM音源ボード (YM2151 / OPM)">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ACZ-8BS1MZ FM音源ボード (YM2151)" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem>
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Hardware}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="YM2151 動作クロック" Category="Expansion"/>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="HwOpm4MhzMenuItem" ToggleType="Radio" Click="OnSelectOpm4MhzClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="4.00 MHz (X1 / 標準)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="HwOpm358MhzMenuItem" ToggleType="Radio" Click="OnSelectOpm358MhzClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="3.58 MHz (NTSC 標準)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
                 <Separator/>
-                <MenuItem Header="Create Blank ._QDF Disk..." Click="OnCreateBlankQdfClick"/>
+                <MenuItem x:Name="HwFloppyMenuItem" ToggleType="CheckBox" Click="OnToggleFloppyHardwareClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="MZ-1E05 フロッピー I/F (D8h-DFh)" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="HwCmosMenuItem" ToggleType="CheckBox" Click="OnToggleCmosHardwareClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="MZ-1R12 32KB CMOS RAM ボード" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnClearCmosMenuClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Trash}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="CMOS RAM データを消去" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="HwRamFileMenuItem" ToggleType="CheckBox" Click="OnToggleRamFileHardwareClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="MZ-1R18 64KB RAM ファイルボード" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnClearRamFileMenuClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Trash}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="RAM ファイルデータを消去" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
             </MenuItem>
 
-            <!-- Tape Menu -->
-            <MenuItem x:Name="TapeMenu" Header="_Tape">
-                <MenuItem Header="_Insert..." Click="OnInsertTapeClick"/>
-                <MenuItem Header="_Eject" Click="OnEjectTapeClick"/>
-                <MenuItem Header="_Rewind" Click="OnRewindTapeClick"/>
-                <MenuItem x:Name="TapeMotorMenuItem" Header="Toggle _Motor (Play/Stop)" Click="OnToggleTapeMotorClick"/>
+            <!-- 3. FD (MZ拡張) -->
+            <MenuItem x:Name="FdMenu" ToolTip.Tip="フロッピーディスク ドライブ (MZ-1E05 拡張)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_FD" IconPath="{x:Static local:MenuIcons.Floppy}" Category="Expansion"/>
+                </MenuItem.Header>
+                <MenuItem x:Name="Fd1Menu">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Floppy}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ドライブ _1 (FD1)" Category="Expansion"/>
+                    </MenuItem.Header>
+                    <MenuItem Click="OnInsertFd1Click">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Insert}" Category="Expansion"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="ディスクを挿入 (_Insert)..." Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem Click="OnEjectFd1Click">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Eject}" Category="Expansion"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="取り出し (_Eject)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="Fd1ProtectMenuItem" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd1Click">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="ライトプロテクト (_Write Protected)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="Fd1BankMenu" Header="バンク選択 (_Select Bank)" IsVisible="False"/>
+                    <Separator/>
+                    <MenuItem x:Name="Fd1RecentMenu">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="最近使ったファイル (_Recent)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem x:Name="Fd2Menu">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Floppy}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ドライブ _2 (FD2)" Category="Expansion"/>
+                    </MenuItem.Header>
+                    <MenuItem Click="OnInsertFd2Click">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Insert}" Category="Expansion"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="ディスクを挿入 (_Insert)..." Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem Click="OnEjectFd2Click">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Eject}" Category="Expansion"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="取り出し (_Eject)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="Fd2ProtectMenuItem" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectFd2Click">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="ライトプロテクト (_Write Protected)" Category="Expansion"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="Fd2BankMenu" Header="バンク選択 (_Select Bank)" IsVisible="False"/>
+                    <Separator/>
+                    <MenuItem x:Name="Fd2RecentMenu">
+                        <MenuItem.Icon>
+                            <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                        </MenuItem.Icon>
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="最近使ったファイル (_Recent)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="TapeSaveMenuItem" Header="_Save Recorded Tape (.mzt)..." IsEnabled="False" Click="OnSaveRecordedTapeClick"/>
-                <MenuItem x:Name="TapeClearRecMenuItem" Header="_Clear Recorded Data" IsEnabled="False" Click="OnClearRecordedTapeClick"/>
+                <MenuItem Click="OnCreateBlank2dClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="空の _2D ディスクを作成 (.d88)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnCreateBlank2ddClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="空の 2_DD ディスクを作成 (.d88)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
+                <MenuItem Click="OnConvertToBootableD88Click">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Sparkle}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="._MZT / .QDF を起動用 .D88 に変換..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 4. QD (MZ標準) -->
+            <MenuItem x:Name="QdMenu" ToolTip.Tip="クイックディスク ドライブ (MZ-1500 標準)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_QD" IconPath="{x:Static local:MenuIcons.QuickDisk}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem Click="OnInsertQuickDiskClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Insert}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="クイックディスクを挿入 (_Insert)..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnEjectQuickDiskClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Eject}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="取り出し (_Eject)" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="QdProtectMenuItem" ToggleType="CheckBox" IsChecked="False" IsEnabled="False" Click="OnToggleProtectQdClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ライトプロテクト (_Write Protected)" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Click="OnOpenMediaSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Keyboard}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="挿入時オートキー設定..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnCreateBlankQdfClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="空の ._QDF ディスクを作成..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 5. Tape (MZ標準) -->
+            <MenuItem x:Name="TapeMenu" SubmenuOpened="OnTapeMenuOpened" ToolTip.Tip="カセットテープ / データレコーダ (MZ-1500 標準)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_Tape" IconPath="{x:Static local:MenuIcons.Tape}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem Click="OnInsertTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Insert}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="テープを挿入 (_Insert)..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnEjectTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Eject}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="取り出し (_Eject)" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnRewindTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Rewind}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="巻き戻し (先頭へ)" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="TapeMotorMenuItem" Click="OnToggleTapeMotorClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Play}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="モーター切替 (再生 / 停止)" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="TapeSaveMenuItem" IsEnabled="False" Click="OnSaveRecordedTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="録音データを保存 (.mzt)..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="TapeClearRecMenuItem" IsEnabled="False" Click="OnClearRecordedTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Trash}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="録音データを消去" Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <MenuItem x:Name="TapeStatusMenuItem" Header="Playback: (Empty) | Rec: 0 files" IsEnabled="False"/>
-            </MenuItem>
-
-            <!-- View Menu -->
-            <MenuItem Header="_View">
-                <MenuItem Header="Dot by Dot _100%" InputGesture="Ctrl+1" Click="OnScale100Click"/>
-                <MenuItem Header="_200%" InputGesture="Ctrl+2" Click="OnScale200Click"/>
-                <MenuItem Header="_300%" InputGesture="Ctrl+3" Click="OnScale300Click"/>
                 <Separator/>
-                <MenuItem Header="_Fullscreen" InputGesture="Ctrl+Enter" Click="OnFullscreenClick"/>
-                <Separator/>
-                <MenuItem Header="Aspect _Ratio">
-                    <MenuItem x:Name="AspectSquareMenuItem" Header="_Square Pixels (1:1)" ToggleType="Radio" IsChecked="True" Click="OnAspectSquareClick"/>
-                    <MenuItem x:Name="AspectCrtMenuItem" Header="_CRT 4:3" ToggleType="Radio" IsChecked="False" Click="OnAspectCrtClick"/>
-                    <MenuItem x:Name="AspectFreeMenuItem" Header="_Free Stretch" ToggleType="Radio" IsChecked="False" Click="OnAspectFreeClick"/>
+                <MenuItem x:Name="TapeFastLoadMenuItem" ToggleType="CheckBox" Click="OnToggleTapeFastLoadClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="高速ターボロード" Category="Emulator"/>
+                    </MenuItem.Header>
                 </MenuItem>
-                <MenuItem x:Name="SnapMenuItem" Header="Snap to _Integer Scale" ToggleType="CheckBox" IsChecked="False" Click="OnSnapClick"/>
-                <Separator/>
-                <MenuItem Header="Screen _Style">
-                    <MenuItem x:Name="FilterNoneMenuItem" Header="_None (Dot by Dot)" ToggleType="Radio" IsChecked="True" Click="OnFilterNoneClick"/>
-                    <MenuItem x:Name="FilterSmoothMenuItem" Header="S_mooth Pixel (rounded corners)" ToggleType="Radio" IsChecked="False" Click="OnFilterSmoothClick"/>
-                    <MenuItem x:Name="FilterCrtMenuItem" Header="_CRT Royale (scanline + glow)" ToggleType="Radio" IsChecked="False" Click="OnFilterCrtClick"/>
+                <MenuItem x:Name="TapeAutoKeyMenuItem" ToggleType="CheckBox" Click="OnToggleTapeAutoKeyClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="挿入時に 'C' を自動入力" Category="Emulator"/>
+                    </MenuItem.Header>
                 </MenuItem>
-                <MenuItem Header="Color _Profile">
-                    <MenuItem x:Name="ProfileRawMenuItem" Header="_Raw Digital RGB" ToggleType="Radio" IsChecked="True" Click="OnProfileRawClick"/>
-                    <MenuItem x:Name="ProfilePhosphorMenuItem" Header="CRT _Phosphor (soft analog)" ToggleType="Radio" IsChecked="False" Click="OnProfilePhosphorClick"/>
+                <MenuItem x:Name="TapeMztDropMenuItem" ToggleType="CheckBox" Click="OnToggleMztDropToTapeClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text=".mzt ドロップ時はテープへ挿入" Category="Emulator"/>
+                    </MenuItem.Header>
                 </MenuItem>
             </MenuItem>
 
-            <!-- Tools Menu -->
-            <MenuItem Header="_Tools">
-                <MenuItem Header="Save _Screenshot" InputGesture="Ctrl+F2" Click="OnSaveScreenshotClick"/>
-                <MenuItem Header="_Copy Screenshot" InputGesture="Ctrl+F3" Click="OnCopyScreenshotClick"
-                          ToolTip.Tip="Copy the displayed screen (with effects) to the clipboard"/>
-                <MenuItem x:Name="RecordingMenuItem" Header="Start Video _Recording (MP4)..." InputGesture="Ctrl+R" Click="OnToggleRecordingClick"
-                          ToolTip.Tip="Record screen and sound to MP4 via external ffmpeg.exe (Settings &gt; Capture)"/>
+            <!-- 6. Input (MZ標準 / 拡張) -->
+            <MenuItem x:Name="InputMenu" SubmenuOpened="OnInputMenuOpened" ToolTip.Tip="キーボード・ジョイスティック入力">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_Input" IconPath="{x:Static local:MenuIcons.Input}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem Click="OnShowKeyboardGuideClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Keyboard}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="キーボード割り当てガイド..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem Header="Sound _Monitor..." Click="OnSoundMonitorClick"/>
+                <MenuItem x:Name="InputJoystickSummaryMenuItem" Header="Joystick: Port 1 = Disabled" IsEnabled="False"/>
+                <MenuItem Click="OnOpenInputSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Input}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="MZ-1X03 ジョイスティック設定..." Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
             </MenuItem>
 
-            <!-- State & Rewind Menu -->
-            <MenuItem x:Name="StateMenu" Header="_State" SubmenuOpened="OnStateMenuOpened">
+            <!-- 7. Sound (MZ標準 / 独自) -->
+            <MenuItem x:Name="SoundMenu" SubmenuOpened="OnSoundMenuOpened" ToolTip.Tip="PSG / FM音源・リバーブ・サウンドモニター">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="S_ound" IconPath="{x:Static local:MenuIcons.Sound}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem Click="OnSoundMonitorClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Meter}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="サウンドモニター (_Monitor)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem>
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Sound}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="DCSG (PSG) 音色スタイル" Category="Emulator"/>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="SoundRetroMenuItem" ToggleType="Radio" Click="OnSelectRetroDcsgClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="実機レトロ矩形波 (標準)" Category="Standard"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="SoundWavetableMenuItem" ToggleType="Radio" Click="OnSelectWavetableDcsgClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="ウェーブテーブル (現代風)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem x:Name="SoundReverbMenuItem" ToggleType="CheckBox" Click="OnToggleReverbClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="マスターリバーブ (残響効果)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Click="OnOpenSoundSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="音量・パン・詳細設定..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 8. Screen (MZ標準 / 独自) -->
+            <MenuItem ToolTip.Tip="画面サイズ・アスペクト比・CRTエフェクト">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="S_creen" IconPath="{x:Static local:MenuIcons.Screen}" Category="Standard"/>
+                </MenuItem.Header>
+                <MenuItem InputGesture="Ctrl+1" Click="OnScale100Click">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="等倍 _100% (320×200)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+2" Click="OnScale200Click">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="2倍 _200% (640×400)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+3" Click="OnScale300Click">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="3倍 _300% (960×600)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem InputGesture="Ctrl+Enter" Click="OnFullscreenClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Fullscreen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="フルスクリーン (_Fullscreen)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem>
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="アスペクト比 (_Aspect Ratio)" Category="Emulator"/>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="AspectSquareMenuItem" ToggleType="Radio" IsChecked="True" Click="OnAspectSquareClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="正方形ピクセル (1:1)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="AspectCrtMenuItem" ToggleType="Radio" IsChecked="False" Click="OnAspectCrtClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="CRT 4:3" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="AspectFreeMenuItem" ToggleType="Radio" IsChecked="False" Click="OnAspectFreeClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="自由伸縮 (Free)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem x:Name="SnapMenuItem" ToggleType="CheckBox" IsChecked="False" Click="OnSnapClick">
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="整数倍スケールにスナップ" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem>
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Sparkle}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="画面スタイル (_Style)" Category="Emulator"/>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="FilterNoneMenuItem" ToggleType="Radio" IsChecked="True" Click="OnFilterNoneClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="なし (ドットバイドット)" Category="Standard"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="FilterSmoothMenuItem" ToggleType="Radio" IsChecked="False" Click="OnFilterSmoothClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="スムースピクセル (角丸)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="FilterCrtMenuItem" ToggleType="Radio" IsChecked="False" Click="OnFilterCrtClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="CRT Royale (走査線 + 滲み)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem>
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Sparkle}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="カラープロファイル (_Color)" Category="Emulator"/>
+                    </MenuItem.Header>
+                    <MenuItem x:Name="ProfileRawMenuItem" ToggleType="Radio" IsChecked="True" Click="OnProfileRawClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="デジタル RGB (標準)" Category="Standard"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="ProfilePhosphorMenuItem" ToggleType="Radio" IsChecked="False" Click="OnProfilePhosphorClick">
+                        <MenuItem.Header>
+                            <local:MenuHeaderLabel Text="CRT 蛍光体 (ソフト発色)" Category="Emulator"/>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 9. Capture (独自機能) -->
+            <MenuItem ToolTip.Tip="スクリーンショット・MP4動画録画 (エミュレータ独自機能)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="_Capture" IconPath="{x:Static local:MenuIcons.Capture}" Category="Emulator"/>
+                </MenuItem.Header>
+                <MenuItem InputGesture="Ctrl+F2" Click="OnSaveScreenshotClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Capture}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="スクリーンショットを保存..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+F3" Click="OnCopyScreenshotClick"
+                          ToolTip.Tip="表示中の画面（エフェクト込み）をクリップボードにコピー">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Copy}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="スクリーンショットをコピー" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="RecordingMenuItem" InputGesture="Ctrl+R" Click="OnToggleRecordingClick"
+                          ToolTip.Tip="外部 ffmpeg.exe を使って映像と音声を MP4 に録画">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Video}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel x:Name="RecordingMenuLabel" Text="MP4 動画録画を開始..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnOpenCaptureSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="録画設定 (FFmpeg・FPS・解像度)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 10. State (独自機能) -->
+            <MenuItem x:Name="StateMenu" SubmenuOpened="OnStateMenuOpened"
+                      ToolTip.Tip="ステート保存・復元・数フレーム巻き戻し/進め (エミュレータ独自機能)">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="S_tate" IconPath="{x:Static local:MenuIcons.State}" Category="Emulator"/>
+                </MenuItem.Header>
                 <MenuItem x:Name="StateSessionMenuItem" Header="Group: Default" IsEnabled="False"/>
                 <Separator/>
-                <MenuItem x:Name="QuickSaveMenuItem" Header="Quick _Save" InputGesture="F6" Click="OnQuickSaveClick"/>
-                <MenuItem x:Name="QuickLoadMenuItem" Header="Quick _Load" InputGesture="F7" Click="OnQuickLoadClick"/>
+                <MenuItem x:Name="QuickSaveMenuItem" InputGesture="F6" Click="OnQuickSaveClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="クイックセーブ (Quick _Save)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="QuickLoadMenuItem" InputGesture="F7" Click="OnQuickLoadClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Load}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel x:Name="QuickLoadMenuLabel" Text="クイックロード (Quick _Load)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="SaveToSlotMenu" Header="Save to S_lot"/>
-                <MenuItem x:Name="LoadFromSlotMenu" Header="Load from Sl_ot"/>
+                <MenuItem x:Name="SaveToSlotMenu">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="スロットに保存 (1-10)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="LoadFromSlotMenu">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Load}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="スロットから読込 (1-10)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem Header="Save State _As..." Click="OnSaveStateAsClick"/>
-                <MenuItem Header="Load State _File..." Click="OnLoadStateFileClick"/>
+                <MenuItem Click="OnSaveStateAsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Save}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="名前を付けてステート保存..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnLoadStateFileClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ステートファイルを読込..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="RewindStepMenuItem" Header="_Rewind (Step Back)" InputGesture="F8" Click="OnRewindStepClick"/>
-                <MenuItem x:Name="ForwardStepMenuItem" Header="Step _Forward" InputGesture="F10" Click="OnForwardStepClick"/>
-                <MenuItem x:Name="ClearRewindMenuItem" Header="Clear Rewind _History" Click="OnClearRewindHistoryClick"/>
+                <MenuItem x:Name="RewindStepMenuItem" InputGesture="F8" Click="OnRewindStepClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Rewind}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="少し戻る (巻き戻し)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="ForwardStepMenuItem" InputGesture="F10" Click="OnForwardStepClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.FastForward}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="少し進める (やり直し)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="ClearRewindMenuItem" Click="OnClearRewindHistoryClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Trash}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="巻き戻し履歴をクリア" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnOpenStateSettingsClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="巻き戻し設定..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <Separator/>
-                <MenuItem Header="Open State _Folder" Click="OnOpenStateFolderClick"/>
+                <MenuItem Click="OnOpenStateFolderClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="保存フォルダを開く" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- Overflow menu shown automatically on very narrow windows -->
+            <MenuItem x:Name="OverflowMenuItem" IsVisible="False" ToolTip.Tip="その他のメニュー (More)">
+                <MenuItem.Header>
+                    <PathIcon Data="{x:Static local:MenuIcons.More}" Width="14" Height="14" VerticalAlignment="Center"/>
+                </MenuItem.Header>
             </MenuItem>
         </Menu>
 
         <!-- Status Bar -->
-        <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Padding="10,5"
+        <Border x:Name="StatusBar" Grid.Row="2" ZIndex="10" Padding="8,5"
                 BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SemiColorBorder}">
             <DockPanel>
                 <!-- Hardware access lamps on the right -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="12" Margin="14,0,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                 ToolTip.Tip="Video Recording (via FFmpeg)">
                         <TextBlock Text="REC" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
@@ -165,14 +747,14 @@
                 </StackPanel>
 
                 <TextBlock x:Name="StatsText" Text="" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <TextBlock x:Name="StatusText" Text="Ready" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusText" Text="Ready" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </Border>
 
         <!-- DoubleTapped bubbles from ScreenControl, so a double click anywhere
              in the screen area (letterbox included) toggles fullscreen -->
-        <Border x:Name="ScreenBorder" Background="Black" DoubleTapped="OnScreenDoubleTapped">
+        <Border x:Name="ScreenBorder" Grid.Row="1" Grid.RowSpan="1" Background="Black" DoubleTapped="OnScreenDoubleTapped">
             <local:ScreenControl x:Name="Screen"/>
         </Border>
-    </DockPanel>
+    </Grid>
 </Window>

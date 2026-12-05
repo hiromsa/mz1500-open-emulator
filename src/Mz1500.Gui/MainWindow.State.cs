@@ -282,9 +282,9 @@ public partial class MainWindow
         var hasQuick = MachineStateSerializer.TryReadMetadata(quickPath, out var meta) && meta is not null;
 
         StateSessionMenuItem.Header = $"Group: {EscapeMenuHeader(sessionTracker.CurrentSessionLabel)}";
-        QuickLoadMenuItem.Header = hasQuick
-            ? $"Quick _Load  ({meta!.SavedAtUtc.ToLocalTime():MM/dd HH:mm:ss} - F{meta.FrameCount})"
-            : "Quick _Load  (Empty)";
+        QuickLoadMenuLabel.Text = hasQuick
+            ? $"クイックロード ({meta!.SavedAtUtc.ToLocalTime():MM/dd HH:mm:ss} - F{meta.FrameCount})"
+            : "クイックロード (未保存)";
         QuickLoadMenuItem.IsEnabled = hasQuick;
         ToolTip.SetTip(QuickLoadMenuItem, hasQuick ? meta!.MediaSummary : null);
 

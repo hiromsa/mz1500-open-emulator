@@ -27,7 +27,7 @@ public sealed class EmulatorSettings
     /// <summary>Application theme variant ("Dark", "Light", "Default").</summary>
     public string ThemeVariant { get; set; } = "Dark";
 
-    /// <summary>Enables the MZ-1E30 YM2151 (OPM) FM sound expansion board.</summary>
+    /// <summary>Enables the ACZ-8BS1MZ YM2151 (OPM) FM sound expansion board.</summary>
     public bool OpmEnabled { get; set; } = true;
 
     /// <summary>True for 4.0 MHz reference clock, false for 3.58 MHz standard clock.</summary>
@@ -38,6 +38,9 @@ public sealed class EmulatorSettings
 
     /// <summary>Enables the MZ-1R12 32 KB CMOS RAM expansion board (ports F8h-FAh).</summary>
     public bool CmosRamEnabled { get; set; } = true;
+
+    /// <summary>Enables the MZ-1R18 64 KB RAM file expansion board (ports EAh-EBh).</summary>
+    public bool RamFileEnabled { get; set; } = true;
 
     // --- screen style ---------------------------------------------------------
 
@@ -205,6 +208,7 @@ public sealed class EmulatorSettings
                 OpmClockReference = stored.OpmClockReference;
                 FloppyInterfaceEnabled = stored.FloppyInterfaceEnabled;
                 CmosRamEnabled = stored.CmosRamEnabled;
+                RamFileEnabled = stored.RamFileEnabled;
                 ScreenAspect = Enum.IsDefined(stored.ScreenAspect) ? stored.ScreenAspect : ScreenAspectMode.SquarePixels;
                 SnapToIntegerScale = stored.SnapToIntegerScale;
                 ScreenFilter = Enum.IsDefined(stored.ScreenFilter) ? stored.ScreenFilter : ScreenFilterMode.None;

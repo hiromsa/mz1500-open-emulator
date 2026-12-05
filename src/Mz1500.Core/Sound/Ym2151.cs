@@ -3,7 +3,7 @@ using Mz1500.Core.Sound.Fm;
 namespace Mz1500.Core.Sound;
 
 /// <summary>
-/// The optional YM2151 (OPM) FM sound board of the MZ-1500 (MZ-1E14 style).
+/// The optional YM2151 (OPM) FM sound board of the MZ-1500 (ACZ-8BS1MZ).
 /// The CPU accesses the chip through I/O ports 0708h (address) and 0709h
 /// (data/status), like the Common Source Code Project MZ-1500 build this
 /// emulator follows; the board is driven with a 4 MHz chip clock by default.
