@@ -13,6 +13,8 @@ namespace Mz1500.Gui;
 /// </summary>
 public sealed class EmulatorRunner : IDisposable
 {
+    private const int AudioLeadFrames = 4;
+
     private readonly object gate = new();
     private Thread thread;
     private readonly Stopwatch stopwatch = new();
@@ -80,6 +82,7 @@ public sealed class EmulatorRunner : IDisposable
 
         running = true;
         stopwatch.Start();
+        ResetAudioLead();
         if (thread.ThreadState is System.Threading.ThreadState.Stopped or System.Threading.ThreadState.Aborted)
         {
             // a thread cannot be restarted after it ran to completion:
@@ -92,6 +95,15 @@ public sealed class EmulatorRunner : IDisposable
         }
 
         thread.Start();
+    }
+
+    /// <summary>
+    /// Positions the frame pacer a few frames ahead of wall-clock time so the
+    /// audio ring buffer maintains a small cushion and avoids WaveOut startup underruns.
+    /// </summary>
+    public void ResetAudioLead()
+    {
+        nextFrameTime = stopwatch.Elapsed.TotalSeconds - AudioLeadFrames * (1.0 / HardwareConstants.FramesPerSecond);
     }
 
     /// <summary>Stops the emulation thread.</summary>

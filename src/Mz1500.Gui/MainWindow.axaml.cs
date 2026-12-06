@@ -189,13 +189,19 @@ public partial class MainWindow : Window
     {
         var folderName = Path.GetFileName(
             romDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        audio?.Stop();
         runner.Invoke(() =>
         {
             machine.LoadRoms(romDirectory);
             machine.Reset();
+            runner.ResetAudioLead();
             runner.Rewind.ResetToCurrent(machine);
         });
-        audio?.Start();
+        if (!runner.Paused)
+        {
+            audio?.Start();
+        }
+
         runner.Start();
         StatusText.Text = RomLocator.HasBootRom(romDirectory)
             ? $"Started (ROMs: {folderName})"
@@ -1797,11 +1803,17 @@ public partial class MainWindow : Window
     {
         ReleaseRewindHoldKeys();
         isRewindSessionActive = false;
+        audio?.Stop();
         runner.Invoke(() =>
         {
             machine.Reset();
+            runner.ResetAudioLead();
             runner.Rewind.ResetToCurrent(machine);
         });
+        if (!runner.Paused)
+        {
+            audio?.Start();
+        }
         sessionTracker.OnMachineReset(machine);
         RefreshStateMenus();
         StatusText.Text = "Reset";
