@@ -273,6 +273,22 @@
                         <local:MenuHeaderLabel Text="クイックディスクを挿入 (_Insert)..." Category="Standard"/>
                     </MenuItem.Header>
                 </MenuItem>
+                <MenuItem InputGesture="Ctrl+L" Click="OnOpenMediaLibraryFromQdClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Library}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ライブラリからセット (_Library)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnOpenLibraryManagerClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ライブラリ管理 (_Manage)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <MenuItem Click="OnEjectQuickDiskClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Eject}" Category="Standard"/>
@@ -316,6 +332,22 @@
                     </MenuItem.Icon>
                     <MenuItem.Header>
                         <local:MenuHeaderLabel Text="テープを挿入 (_Insert)..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+L" Click="OnOpenMediaLibraryFromTapeClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Library}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ライブラリからセット (_Library)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnOpenLibraryManagerClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="ライブラリ管理 (_Manage)..." Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
                 <MenuItem Click="OnEjectTapeClick">

@@ -1,0 +1,255 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
+        x:Class="Mz1500.Gui.LibraryManagerWindow"
+        Title="QD / Tape ライブラリ管理"
+        Icon="/Assets/app.ico"
+        Width="960" Height="650"
+        MinWidth="760" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14" RowSpacing="8">
+        <!-- Row 0: Clean Top Action Toolbar -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <WrapPanel x:Name="ImportButtonsPanel" Grid.Column="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="5" VerticalAlignment="Center">
+                <Button Classes="Primary" Theme="{DynamicResource SolidButton}" FontSize="12" Padding="11,6" Click="OnAddFolderClick"
+                        ToolTip.Tip="フォルダ内のゲーム（サブフォルダ・ZIP含む）を保存先フォルダへコピーして取り込みます">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static local:MenuIcons.Folder}" Width="14" Height="14"/>
+                        <TextBlock Text="フォルダを追加" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button FontSize="12" Padding="10,6" Click="OnAddZipClick"
+                        ToolTip.Tip="ZIP ファイル内の QD / Tape イメージを保存先フォルダへ展開して取り込みます">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static local:MenuIcons.ArchiveZip}" Width="14" Height="14"/>
+                        <TextBlock Text="ZIP を追加" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button FontSize="12" Padding="10,6" Click="OnAddFilesClick"
+                        ToolTip.Tip="個別の .qdf / .q20 / .mzt / .mzf / .m12 ファイルを取り込みます">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static local:MenuIcons.Insert}" Width="14" Height="14"/>
+                        <TextBlock Text="ファイルを追加" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Border Width="1" Height="20" Background="{DynamicResource SemiColorBorder}" Margin="2,0" VerticalAlignment="Center"/>
+
+                <Button Classes="Tertiary" FontSize="12" Padding="9,6" Click="OnAutoOrganizeClick"
+                        ToolTip.Tip="「(Side A)」「(PCG Data)」「a/b」などの表記を自動で1タイトルに統合し、A面・B面ラベルを整えます">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <PathIcon Data="{x:Static local:MenuIcons.Sparkle}" Width="13" Height="13"/>
+                        <TextBlock Text="自動整理" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="Tertiary" FontSize="12" Padding="9,6" Click="OnRescanAllClick"
+                        ToolTip.Tip="保存先フォルダを再スキャンして手動コピーしたファイルを取り込みます">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <PathIcon Data="{x:Static local:MenuIcons.Reset}" Width="13" Height="13"/>
+                        <TextBlock Text="再スキャン" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="Tertiary" FontSize="12" Padding="9,6" Click="OnPruneMissingClick"
+                        ToolTip.Tip="実ファイルが見つからない項目を一覧から取り除きます">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <PathIcon Data="{x:Static local:MenuIcons.Trash}" Width="13" Height="13"/>
+                        <TextBlock Text="リンク切れ整理" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+
+            <Button Grid.Column="1" Classes="Primary" Theme="{DynamicResource SolidButton}" FontSize="12" Padding="12,6"
+                    Click="OnOpenPickerClick" ToolTip.Tip="ゲームを選んでセットする画面を開きます (Ctrl+L)">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{x:Static local:MenuIcons.Library}" Width="14" Height="14"/>
+                    <TextBlock Text="選択画面を開く" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Row 1: Compact Storage Folder Bar & Drop Hint -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="7"
+                Padding="10,6">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static local:MenuIcons.Folder}" Width="13" Height="13" Opacity="0.72"/>
+                    <TextBlock Text="保存先:" FontSize="11.5" Opacity="0.78" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="LibraryFolderText" Grid.Column="1" FontSize="11.5" Opacity="0.88"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <Button x:Name="ChangeFolderButton" Grid.Column="2" Classes="Tertiary" Content="変更..." FontSize="11.5" Padding="8,3"
+                        Click="OnChangeLibraryFolderClick"/>
+                <Button Grid.Column="3" Classes="Tertiary" Content="フォルダを開く" FontSize="11.5" Padding="8,3"
+                        Click="OnOpenLibraryFolderClick"/>
+                <TextBlock Grid.Column="4" Text="※ フォルダ・ZIP のドロップでも取り込めます"
+                           FontSize="11" Opacity="0.62" VerticalAlignment="Center" Margin="4,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Main Master-Detail Workspace -->
+        <Grid Grid.Row="2" ColumnDefinitions="330,*" ColumnSpacing="10">
+            <!-- Left: Virtualized Title List -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SemiColorFill0}"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="8">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                        <PathIcon Grid.Column="0" Data="{x:Static local:MenuIcons.Search}" Width="14" Height="14" Opacity="0.65" VerticalAlignment="Center"/>
+                        <TextBox x:Name="GroupFilterTextBox" Grid.Column="1"
+                                 PlaceholderText="タイトルを検索..."
+                                 FontSize="12"
+                                 TextChanged="OnGroupFilterChanged"/>
+                        <Button Grid.Column="2" Classes="Tertiary" Content="✕" Padding="7,4" FontSize="11"
+                                ToolTip.Tip="検索をクリア" Click="OnClearFilterClick"/>
+                    </Grid>
+
+                    <ListBox x:Name="GroupsListBox"
+                             Grid.Row="1"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             SelectionMode="Single"
+                             SelectionChanged="OnGroupSelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.Styles>
+                            <Style Selector="ListBox#GroupsListBox &gt; ListBoxItem">
+                                <Setter Property="Padding" Value="6,4"/>
+                                <Setter Property="Margin" Value="0,0,0,2"/>
+                                <Setter Property="CornerRadius" Value="5"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:ManagerGroupRowVm">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                    <CheckBox Grid.Column="0"
+                                              IsChecked="{Binding IsChecked}"
+                                              Click="OnRowCheckChanged"
+                                              Tag="{Binding}"
+                                              VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DisplayTitle}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Column="2"
+                                            IsVisible="{Binding HasMultiple}"
+                                            CornerRadius="4"
+                                            BorderThickness="1"
+                                            BorderBrush="{DynamicResource SemiColorBorder}"
+                                            Padding="5,1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CountText}" FontSize="10" Opacity="0.75"/>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Clean Contextual Merge Bar -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource SemiColorFill1}"
+                            CornerRadius="6"
+                            Padding="8,6">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+                            <TextBlock x:Name="MergeHintText" Grid.Row="0"
+                                       Text="別ディスクを1つのゲームにまとめるには、左の □ を2つ以上チェックしてください。"
+                                       FontSize="11" Opacity="0.75" TextWrapping="Wrap"/>
+                            <StackPanel x:Name="MergeActionsPanel" Grid.Row="1" Orientation="Horizontal" Spacing="6" IsVisible="False">
+                                <Button x:Name="MergeGroupsButton" Classes="Primary" Theme="{DynamicResource SolidButton}"
+                                        FontSize="11.5" Padding="9,4" Click="OnMergeCheckedGroupsClick">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <PathIcon Data="{x:Static local:MenuIcons.Merge}" Width="13" Height="13"/>
+                                        <TextBlock x:Name="MergeButtonLabel" Text="1つにまとめる" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Tertiary" Content="選択解除" FontSize="11.5" Padding="8,4"
+                                        Click="OnClearCheckedGroupsClick"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Right: Selected Title & Disk Editor -->
+            <Border Grid.Column="1"
+                    Background="{DynamicResource SemiColorFill0}"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                    <!-- Title Header -->
+                    <StackPanel x:Name="GroupHeaderEditorPanel" Grid.Row="0" Spacing="8" IsEnabled="False">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBox x:Name="SelectedGroupTitleBox" Grid.Column="0"
+                                     FontSize="14" FontWeight="SemiBold"
+                                     PlaceholderText="ゲームタイトル"
+                                     LostFocus="OnTitleBoxLostFocus"
+                                     KeyDown="OnTitleBoxKeyDown"/>
+
+                            <ToggleButton x:Name="SelectedGroupFavoriteToggle" Grid.Column="1"
+                                          Padding="10,5" FontSize="12"
+                                          Click="OnSelectedGroupFavoriteClick"
+                                          ToolTip.Tip="よく遊ぶゲームをお気に入りに登録します">
+                                <TextBlock x:Name="FavoriteToggleText" Text="☆ お気に入り"/>
+                            </ToggleButton>
+
+                            <Button x:Name="DeleteGroupButton" Grid.Column="2" Classes="Danger"
+                                    Padding="10,5" FontSize="12"
+                                    Click="OnDeleteSelectedGroupClick"
+                                    ToolTip.Tip="選択中のタイトルをライブラリから削除します">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <PathIcon Data="{x:Static local:MenuIcons.Trash}" Width="13" Height="13"/>
+                                    <TextBlock Text="削除" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Text="収録ディスク / テープ（タイトル名・ラベルは入力後に自動保存されます）"
+                                   FontSize="11.5" Opacity="0.72"/>
+                    </StackPanel>
+
+                    <!-- Disk Items -->
+                    <Grid Grid.Row="1">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="GroupItemsPanel" Spacing="8"/>
+                        </ScrollViewer>
+                        <StackPanel x:Name="NoGroupSelectedPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                            <PathIcon Data="{x:Static local:MenuIcons.Library}" Width="32" Height="32" Opacity="0.35" HorizontalAlignment="Center"/>
+                            <TextBlock Text="左の一覧からタイトルを選ぶと、名前・A面/B面ラベル・並び順を編集できます"
+                                       FontSize="12.5" Opacity="0.72" TextWrapping="Wrap" MaxWidth="360" TextAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Safe File Deletion Option Footer -->
+                    <CheckBox x:Name="DeleteFilesCheckBox" Grid.Row="2"
+                              Content="削除／除外するときに保存先フォルダ内のコピー済みファイルも削除する（元の元フォルダには影響しません）"
+                              FontSize="11" Opacity="0.78" IsChecked="False"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Row 3: Status Footer -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="StatusText" Grid.Column="0" FontSize="11.5" Opacity="0.78"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Classes="Tertiary" Content="閉じる" Padding="14,5" Click="OnCloseClick"/>
+        </Grid>
+    </Grid>
+</Window>

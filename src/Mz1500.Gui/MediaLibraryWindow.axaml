@@ -1,0 +1,211 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
+        x:Class="Mz1500.Gui.MediaLibraryWindow"
+        Title="QD / Tape ライブラリ - 選択・セット"
+        Icon="/Assets/app.ico"
+        Width="800" Height="610"
+        MinWidth="620" MinHeight="430"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14" RowSpacing="10">
+        <!-- Header: Insert Target Mode & Manager Launch -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <PathIcon Data="{x:Static local:MenuIcons.Library}" Width="14" Height="14" Opacity="0.8"/>
+                        <TextBlock Text="セット先 (.mzt):" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <RadioButton x:Name="TargetQdRadio" GroupName="TargetMode" IsCheckedChanged="OnTargetModeChanged" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <PathIcon Data="{x:Static local:MenuIcons.QuickDisk}" Width="13" Height="13"/>
+                            <TextBlock Text="Quick Disk (QD)" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="TargetTapeRadio" GroupName="TargetMode" IsCheckedChanged="OnTargetModeChanged" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <PathIcon Data="{x:Static local:MenuIcons.Tape}" Width="13" Height="13"/>
+                            <TextBlock Text="Tape (CMT)" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <TextBlock Text="※ クリックでそのまま挿入（ゲームを中断しません）"
+                               FontSize="11" Opacity="0.7" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                </StackPanel>
+
+                <Button Grid.Column="1" FontSize="12" Padding="11,5" Click="OnOpenManagerClick"
+                        ToolTip.Tip="フォルダやZIPからの追加・タイトル整理を行う画面を開きます">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{x:Static local:MenuIcons.Settings}" Width="13" Height="13"/>
+                        <TextBlock Text="ライブラリ管理..." VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Search & Filter Bar -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                <PathIcon Grid.Column="0" Data="{x:Static local:MenuIcons.Search}" Width="14" Height="14" Opacity="0.65" VerticalAlignment="Center"/>
+                <TextBox x:Name="SearchTextBox" Grid.Column="1"
+                         PlaceholderText="ゲーム名・ファイル名・MZT内部名で絞り込み..."
+                         FontSize="12.5"
+                         TextChanged="OnSearchTextChanged"/>
+                <Button x:Name="ClearSearchButton" Grid.Column="2" Classes="Tertiary" Content="✕" Padding="8,4"
+                        ToolTip.Tip="検索をクリア (Esc)" Click="OnClearSearchClick"/>
+            </Grid>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <ToggleButton x:Name="FilterAllButton" Content="すべて" Padding="9,4" FontSize="11.5"
+                              Click="OnFilterButtonClick" Tag="All"/>
+                <ToggleButton x:Name="FilterFavButton" Content="★ お気に入り" Padding="9,4" FontSize="11.5"
+                              Click="OnFilterButtonClick" Tag="Favorites"/>
+                <ToggleButton x:Name="FilterQdButton" Content="QD" Padding="9,4" FontSize="11.5"
+                              Click="OnFilterButtonClick" Tag="QuickDisk"/>
+                <ToggleButton x:Name="FilterTapeButton" Content="Tape" Padding="9,4" FontSize="11.5"
+                              Click="OnFilterButtonClick" Tag="Tape"/>
+            </StackPanel>
+
+            <ComboBox x:Name="SortComboBox" Grid.Column="2" Width="130" SelectedIndex="0" FontSize="11.5"
+                      SelectionChanged="OnSortChanged">
+                <ComboBoxItem Content="タイトル順"/>
+                <ComboBoxItem Content="最近使った順"/>
+                <ComboBoxItem Content="追加順"/>
+            </ComboBox>
+        </Grid>
+
+        <!-- Virtualized Group List / Drop Area -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6">
+            <Grid>
+                <ListBox x:Name="GroupsListBox"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.Styles>
+                        <Style Selector="ListBox#GroupsListBox &gt; ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,0,0,6"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                        </Style>
+                        <Style Selector="ListBox#GroupsListBox &gt; ListBoxItem:pointerover /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent"/>
+                        </Style>
+                        <Style Selector="ListBox#GroupsListBox &gt; ListBoxItem:selected /template/ ContentPresenter">
+                            <Setter Property="Background" Value="Transparent"/>
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:LibraryGroupCardVm">
+                            <Border Background="{DynamicResource SemiColorFill1}"
+                                    BorderBrush="{DynamicResource SemiColorBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="7"
+                                    Padding="10,8">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                                    <Button Grid.Column="0" Grid.Row="0"
+                                            Classes="Tertiary"
+                                            Content="{Binding FavoriteSymbol}"
+                                            Foreground="{Binding FavoriteBrush}"
+                                            FontSize="16"
+                                            Padding="6,2"
+                                            VerticalAlignment="Top"
+                                            Tag="{Binding Group}"
+                                            Click="OnCardFavoriteClick"
+                                            ToolTip.Tip="お気に入り切替"/>
+
+                                    <StackPanel Grid.Column="1" Grid.Row="0" Spacing="2" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="13.5"
+                                                       VerticalAlignment="Center"/>
+                                            <Border IsVisible="{Binding HasCountBadge}"
+                                                    CornerRadius="4" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource SemiColorBorder}"
+                                                    Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CountBadge}" FontSize="10" Opacity="0.78"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Subtitle}"
+                                                   FontSize="11"
+                                                   Opacity="0.72"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Tooltip}"/>
+                                    </StackPanel>
+
+                                    <ItemsControl Grid.Column="1" Grid.Row="1" ItemsSource="{Binding Buttons}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="5"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="local:LibraryDiskButtonVm">
+                                                <Button IsEnabled="{Binding IsEnabled}"
+                                                        Padding="10,5"
+                                                        FontWeight="{Binding FontWeight}"
+                                                        BorderBrush="{Binding BorderBrush}"
+                                                        BorderThickness="{Binding BorderThickness}"
+                                                        Tag="{Binding}"
+                                                        Click="OnDiskButtonClick"
+                                                        ToolTip.Tip="{Binding Tooltip}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <PathIcon Data="{Binding IconGeometry}" Width="12" Height="12" Opacity="0.85"/>
+                                                        <TextBlock Text="{Binding Content}" FontSize="11.5" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <Button.ContextMenu>
+                                                        <ContextMenu IsVisible="{Binding IsMztDual}">
+                                                            <MenuItem Header="Quick Disk (QD) にセット" Tag="{Binding}" Click="OnExplicitQdClick"/>
+                                                            <MenuItem Header="Tape (CMT) にセット" Tag="{Binding}" Click="OnExplicitTapeClick"/>
+                                                        </ContextMenu>
+                                                    </Button.ContextMenu>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel x:Name="EmptyStatePanel" IsVisible="False"
+                            VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                    <PathIcon Data="{x:Static local:MenuIcons.Library}" Width="34" Height="34" Opacity="0.35" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="EmptyStateTitle" Text="ライブラリにメディアが登録されていません"
+                               FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="EmptyStateHint"
+                               Text="ゲームのフォルダや .zip、.qdf / .mzt ファイルをここへドラッグ＆ドロップするか、「ライブラリ管理...」から取り込んでください。"
+                               FontSize="12" Opacity="0.75" TextWrapping="Wrap" MaxWidth="440" TextAlignment="Center"/>
+                    <Button Classes="Primary" Theme="{DynamicResource SolidButton}" HorizontalAlignment="Center" Padding="14,6"
+                            Click="OnOpenManagerClick" Content="ライブラリ管理を開いて追加する..."/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer Status -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock x:Name="FooterStatusText" Grid.Column="0" FontSize="11.5" Opacity="0.78"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Classes="Tertiary" Content="閉じる" Padding="14,5" Click="OnCloseClick"/>
+        </Grid>
+    </Grid>
+</Window>

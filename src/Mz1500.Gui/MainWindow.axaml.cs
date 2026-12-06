@@ -33,7 +33,10 @@ public partial class MainWindow : Window
         RecentFileHistory.ForFloppyDrive(1),
     ];
     private readonly EmulatorSettings settings = new();
+    private readonly MediaLibraryService mediaLibrary = new();
     private readonly HostKeyboardSession hostKeyboard = new();
+    private string? activeLibraryQdKey;
+    private string? activeLibraryTapeKey;
 
     // dynamic recent file items of the QD menu (tracked for removal on rebuild)
     private readonly List<Control> qdHistoryMenuItems = [];
@@ -76,6 +79,8 @@ public partial class MainWindow : Window
     private SoftwareKeyboardWindow? softwareKeyboardWindow;
     private KeyboardMappingWindow? keyboardMappingWindow;
     private DebuggerWindow? debuggerWindow;
+    private MediaLibraryWindow? mediaLibraryWindow;
+    private LibraryManagerWindow? libraryManagerWindow;
     private bool? lastDisplayedPaused;
 
     // game controller to keyboard mapper
@@ -126,6 +131,7 @@ public partial class MainWindow : Window
         qdHistory.Load();
         fdHistories[0].Load();
         fdHistories[1].Load();
+        mediaLibrary.Load(settings.LibraryDirectory);
         ApplyStoredVolumes();
         RebuildQdHistoryMenu();
         RefreshFloppyMenus(0);
@@ -314,6 +320,13 @@ public partial class MainWindow : Window
             if (args.Key == Key.K)
             {
                 OpenSoftwareKeyboard();
+                args.Handled = true;
+                return;
+            }
+
+            if (args.Key == Key.L)
+            {
+                OpenMediaLibraryWindow();
                 args.Handled = true;
                 return;
             }
@@ -1179,6 +1192,8 @@ public partial class MainWindow : Window
     private void OnEjectQuickDiskClick(object? sender, RoutedEventArgs args)
     {
         runner.Invoke(machine.QuickDisk.CloseDisk);
+        activeLibraryQdKey = null;
+        mediaLibraryWindow?.RefreshActiveHighlights();
         RebuildQdHistoryMenu();
         RefreshQdMenuState();
         StatusText.Text = "Quick disk ejected";
@@ -1247,6 +1262,8 @@ public partial class MainWindow : Window
         });
         qdHistory.Add(path);
         qdHistory.Save();
+        activeLibraryQdKey = path;
+        mediaLibraryWindow?.RefreshActiveHighlights();
         RebuildQdHistoryMenu();
         RefreshQdMenuState();
         sessionTracker.OnMediaInserted(path);
@@ -1528,6 +1545,119 @@ public partial class MainWindow : Window
         keyboardMappingWindow.Show(ownerWindow ?? this);
     }
 
+    private void OnOpenMediaLibraryFromQdClick(object? sender, RoutedEventArgs args) =>
+        OpenMediaLibraryWindow(LibraryInsertTarget.QuickDisk);
+
+    private void OnOpenMediaLibraryFromTapeClick(object? sender, RoutedEventArgs args) =>
+        OpenMediaLibraryWindow(LibraryInsertTarget.Tape);
+
+    private void OnOpenLibraryManagerClick(object? sender, RoutedEventArgs args) =>
+        OpenLibraryManagerWindow();
+
+    internal void OpenMediaLibraryWindow(LibraryInsertTarget defaultTarget = LibraryInsertTarget.QuickDisk)
+    {
+        if (mediaLibraryWindow is { IsVisible: true })
+        {
+            mediaLibraryWindow.SetTargetMode(defaultTarget);
+            mediaLibraryWindow.Activate();
+            return;
+        }
+
+        mediaLibraryWindow = new MediaLibraryWindow(
+            mediaLibrary,
+            defaultTarget,
+            (group, item, target) => InsertFromLibrary(group, item, target),
+            () => OpenLibraryManagerWindow(),
+            () => (activeLibraryQdKey, activeLibraryTapeKey));
+        mediaLibraryWindow.Show(this);
+    }
+
+    internal void OpenLibraryManagerWindow()
+    {
+        if (libraryManagerWindow is { IsVisible: true })
+        {
+            libraryManagerWindow.Activate();
+            return;
+        }
+
+        libraryManagerWindow = new LibraryManagerWindow(
+            mediaLibrary,
+            dir =>
+            {
+                settings.LibraryDirectory = dir;
+                settings.Save();
+                mediaLibrary.SetLibraryDirectory(dir, rescan: true);
+            },
+            () => OpenMediaLibraryWindow());
+        libraryManagerWindow.Show(this);
+    }
+
+    private void InsertFromLibrary(MediaLibraryGroup group, MediaLibraryItem item, LibraryInsertTarget targetMode)
+    {
+        var resolvedTarget = item.Kind switch
+        {
+            LibraryMediaKind.QuickDisk => LibraryInsertTarget.QuickDisk,
+            LibraryMediaKind.Tape => LibraryInsertTarget.Tape,
+            LibraryMediaKind.MztDual => targetMode == LibraryInsertTarget.Tape
+                ? LibraryInsertTarget.Tape
+                : LibraryInsertTarget.QuickDisk,
+            _ => LibraryInsertTarget.QuickDisk,
+        };
+
+        try
+        {
+            var bytes = mediaLibrary.LoadItemBytes(item, resolvedTarget, out var writeBackPath);
+            if (resolvedTarget == LibraryInsertTarget.QuickDisk)
+            {
+                var isTapeImage = item.Extension is ".mzt" or ".q20";
+                runner.Invoke(() =>
+                {
+                    machine.QuickDisk.CloseDisk();
+                    machine.QuickDisk.OpenDisk(bytes, isTapeImage, writeBackPath);
+                    machine.AutoKey.TypeKeys(BuildQdAutoKeySequence());
+                });
+                activeLibraryQdKey = item.SessionKey;
+                if (!item.IsFromArchive)
+                {
+                    qdHistory.Add(item.FilePath);
+                    qdHistory.Save();
+                    RebuildQdHistoryMenu();
+                }
+
+                RefreshQdMenuState();
+                sessionTracker.OnMediaInserted(item.SessionKey);
+                RefreshStateMenus();
+                StatusText.Text = $"Quick disk inserted: {group.Title} [{item.DisplayLabel}]";
+            }
+            else
+            {
+                var autoKey = settings.TapeAutoKeyEnabled;
+                runner.Invoke(() =>
+                {
+                    machine.DataRecorder.OpenTape(bytes, writeBackPath);
+                    if (autoKey && machine.Cpu.Registers.PC >= 0xE800)
+                    {
+                        if (KeyMap.CharToVirtualKey('C') is { } keyC)
+                        {
+                            machine.AutoKey.TypeKeys([keyC]);
+                        }
+                    }
+                });
+                activeLibraryTapeKey = item.SessionKey;
+                sessionTracker.OnMediaInserted(item.SessionKey);
+                RefreshStateMenus();
+                StatusText.Text = $"Tape inserted: {group.Title} [{item.DisplayLabel}]";
+            }
+
+            mediaLibrary.RecordPlayed(group.Id, item.Id);
+            mediaLibraryWindow?.RefreshActiveHighlights();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"ライブラリ読込エラー: {ex.Message}";
+        }
+    }
+
     /// <summary>
     /// Picks the first command line argument naming an existing quick disk /
     /// tape image (.qdf / .mzt / .q20); any other argument is ignored.
@@ -1708,6 +1838,8 @@ public partial class MainWindow : Window
             }
         });
         sessionTracker.OnMediaInserted(path);
+        activeLibraryTapeKey = path;
+        mediaLibraryWindow?.RefreshActiveHighlights();
         RefreshStateMenus();
         StatusText.Text = $"Tape inserted: {Path.GetFileName(path)}";
     }
@@ -1715,6 +1847,8 @@ public partial class MainWindow : Window
     private void OnEjectTapeClick(object? sender, RoutedEventArgs args)
     {
         runner.Invoke(machine.DataRecorder.CloseTape);
+        activeLibraryTapeKey = null;
+        mediaLibraryWindow?.RefreshActiveHighlights();
         StatusText.Text = "Tape ejected";
     }
 
@@ -1833,6 +1967,8 @@ public partial class MainWindow : Window
     {
         displayTimer.Stop();
         softwareKeyboardWindow?.Close();
+        mediaLibraryWindow?.Close();
+        libraryManagerWindow?.Close();
         StopRecordingBeforeExit();
         runner.Dispose();
         if (settings.CmosRamEnabled)

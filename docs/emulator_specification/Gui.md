@@ -38,8 +38,8 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
     **PC** (一時停止/再開, 本体リセット, ROM フォルダを選択, 詳細設定..., バージョン情報..., 終了) /
     **Device** (接続拡張デバイス・YM2151 等の ON/OFF) /
     **FD** (Drive 1 / Drive 2: Insert, Eject, Write Protected, Select Bank (マルチバンク時), Recent Files 10 件 / Create Blank 2D・2DD Disk / Bootable .D88 変換) /
-    **QD** (Insert, Eject, Write Protected, 挿入履歴 10 件, 空ディスク作成) /
-    **Tape** (Insert, Eject, Rewind, Record 等) /
+    **QD** (Insert, ライブラリからセット..., ライブラリ管理..., Eject, Write Protected, 挿入履歴 10 件, 空ディスク作成) /
+    **Tape** (Insert, ライブラリからセット..., ライブラリ管理..., Eject, Rewind, Record 等) /
     **Input** (特殊キー割り当て & ヘルプ..., ソフトウェアキーボード..., ゲームコントローラー / MZ-1X03 設定) /
     **Sound** (サウンドモニター..., DCSG 音色スタイル, マスターリバーブ, 音量・パン・詳細設定...) /
     **Screen** (100%〜800%, Fullscreen, Aspect 3種, 整数倍スナップ, Screen Style 3種, Color Profile 2種) /
@@ -57,6 +57,11 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
     実行時追加ロードが必要なプログラムは非対応として案内ダイアログを表示）。
     ウィンドウへのドラッグ＆ドロップや起動引数での FD1 挿入（起動引数時は自動ブート）にも対応。
     ステータスバー右端に **FD1 / FD2 アクセスランプ** を表示（アクセス検出で 300ms 点灯）。
+*   **QD / Tape ライブラリ (`MediaLibraryWindow` / `LibraryManagerWindow`, 2026/12/06)**:
+    `QD` / `Tape` メニュー（または `Ctrl+L`）から開く非モーダルライブラリ機能。
+    設定で指定した保存先フォルダ（既定 `%APPDATA%\Mz1500Emulator\library`）へ、追加・ドロップしたフォルダや `.zip`・個別メディア（`.qdf` / `.q20` / `.mzt` / `.mzf` / `.m12`）を非同期でコピー／展開して取り込み、カタログ情報を `%APPDATA%\Mz1500Emulator\library.json` に永続化する。
+    選択画面・管理画面ともに `ListBox` 仮想化 (`VirtualizingStackPanel`) と存在キャッシュにより大量タイトルでも高速に絞り込み・表示でき、A面・B面や複数ディスク（`Disk 1/2`、`Program/Data` 等）を自動グルーピング（手動での統合・分離・ラベル変更も可）。
+    選択時はゲームを中断しないようリセットなしでセットし、`.mzt` は呼び出し元メニュー（`QD` / `Tape`）やヘッダ指定に応じて QD / Tape どちらへもセット可能。
 *   **QD メニュー (2026/09/02)**: File から独立。Insert はファイル選択ダイアログ、Eject は
     取り出し (`CloseDisk`、書き込みがあればイメージへ書き戻し)。区切り線の下に直近挿入
     イメージの履歴 10 件を表示し、**選択するとそのまま挿入**できる。

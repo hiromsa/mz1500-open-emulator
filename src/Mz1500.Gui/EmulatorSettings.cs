@@ -33,6 +33,9 @@ public sealed class EmulatorSettings
     /// <summary>Directory holding IPL.ROM / FONT.ROM / EXT.ROM.</summary>
     public string? RomDirectory { get; set; }
 
+    /// <summary>Managed folder where imported Quick Disk and Tape files are copied/extracted.</summary>
+    public string? LibraryDirectory { get; set; }
+
     /// <summary>Application theme variant ("Dark", "Light", "Default").</summary>
     public string ThemeVariant { get; set; } = "Dark";
 
@@ -275,6 +278,7 @@ public sealed class EmulatorSettings
     public void Load()
     {
         RomDirectory = null;
+        LibraryDirectory = null;
         try
         {
             if (!File.Exists(filePath))
@@ -286,6 +290,7 @@ public sealed class EmulatorSettings
             if (stored is not null)
             {
                 RomDirectory = stored.RomDirectory;
+                LibraryDirectory = stored.LibraryDirectory;
                 ThemeVariant = stored.ThemeVariant is "Dark" or "Light" or "Default" ? stored.ThemeVariant : "Dark";
                 OpmEnabled = stored.OpmEnabled;
                 OpmClockReference = stored.OpmClockReference;
@@ -402,4 +407,11 @@ public sealed class EmulatorSettings
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Mz1500Emulator",
             "states");
+
+    /// <summary>Default managed folder for the QD / Tape media library.</summary>
+    public static string GetDefaultLibraryDirectory() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Mz1500Emulator",
+            "library");
 }
