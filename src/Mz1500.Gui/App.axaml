@@ -4,6 +4,12 @@
              x:Class="Mz1500.Gui.App"
              RequestedThemeVariant="Dark">
     <!-- Semi.Avalonia theme -->
+    <Application.Resources>
+        <!-- Allow dropdown menus to use available screen height instead of capping at 400 DIP -->
+        <x:Double x:Key="MenuFlyoutMaxHeight">Infinity</x:Double>
+        <!-- Tighten dropdown MenuItem vertical spacing while keeping labels/badges legible -->
+        <Thickness x:Key="MenuItemPadding">12,4,12,4</Thickness>
+    </Application.Resources>
     <Application.Styles>
         <semi:SemiTheme />
     </Application.Styles>
