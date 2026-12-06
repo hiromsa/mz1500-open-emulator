@@ -59,6 +59,8 @@ public sealed class MenuGlyphIcon : PathIcon
         set => SetValue(CategoryProperty, value);
     }
 
+    protected override Type StyleKeyOverride => typeof(PathIcon);
+
     public MenuGlyphIcon()
     {
         Width = 14;
