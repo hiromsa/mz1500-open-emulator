@@ -173,8 +173,16 @@
                                                     </StackPanel>
                                                     <Button.ContextMenu>
                                                         <ContextMenu IsVisible="{Binding IsMztDual}">
-                                                            <MenuItem Header="Quick Disk (QD) にセット" Tag="{Binding}" Click="OnExplicitQdClick"/>
-                                                            <MenuItem Header="Tape (CMT) にセット" Tag="{Binding}" Click="OnExplicitTapeClick"/>
+                                                            <MenuItem Header="Quick Disk (QD) にセット" Tag="{Binding}" Click="OnExplicitQdClick">
+                                                                <MenuItem.Icon>
+                                                                    <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.QuickDisk}" Category="Standard"/>
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                            <MenuItem Header="Tape (CMT) にセット" Tag="{Binding}" Click="OnExplicitTapeClick">
+                                                                <MenuItem.Icon>
+                                                                    <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Tape}" Category="Standard"/>
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
                                                         </ContextMenu>
                                                     </Button.ContextMenu>
                                                 </Button>
@@ -196,7 +204,9 @@
                                Text="ゲームのフォルダや .zip、.qdf / .mzt ファイルをここへドラッグ＆ドロップするか、「ライブラリ管理...」から取り込んでください。"
                                FontSize="12" Opacity="0.75" TextWrapping="Wrap" MaxWidth="440" TextAlignment="Center"/>
                     <Button Classes="Primary" Theme="{DynamicResource SolidButton}" HorizontalAlignment="Center" Padding="14,6"
-                            Click="OnOpenManagerClick" Content="ライブラリ管理を開いて追加する..."/>
+                            Click="OnOpenManagerClick">
+                        <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="ライブラリ管理を開いて追加する..." IconSize="14"/>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

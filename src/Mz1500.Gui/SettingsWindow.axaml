@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
         x:Class="Mz1500.Gui.SettingsWindow"
         Title="詳細設定 (Settings)"
         Icon="/Assets/app.ico"
@@ -10,7 +11,10 @@
     <Grid RowDefinitions="*,Auto" Margin="16">
         <TabControl x:Name="SettingsTabControl" Grid.Row="0" SelectionChanged="OnTabSelectionChanged">
             <!-- 1. System Tab -->
-            <TabItem Header="システム">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.Machine}" Text="システム" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- ROM Folder Card -->
@@ -18,11 +22,13 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="ROM フォルダ" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="ROM フォルダ" FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="IPL.ROM / FONT.ROM / EXT.ROM が入ったフォルダを指定します。" FontSize="12" Opacity="0.7"/>
                                 <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
                                     <TextBox x:Name="RomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"/>
-                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Content="参照..." Margin="8,0,0,0" Click="OnBrowseRomClick"/>
+                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Margin="8,0,0,0" Click="OnBrowseRomClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="参照..." IconSize="13"/>
+                                    </Button>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -32,7 +38,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="拡張ハードウェア" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Hardware}" Text="拡張ハードウェア" FontWeight="Bold" FontSize="14"/>
                                 <CheckBox x:Name="OpmEnabledCheckBox" Content="ACZ-8BS1MZ FM音源ボード (YM2151 / OPM) を有効化"
                                           ToolTip.Tip="ぽよこまだんな氏 開発の拡張 FM音源ボード (ACZ-8BS1MZ)"
                                           IsCheckedChanged="OnOpmSettingsChanged"/>
@@ -50,12 +56,16 @@
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
                                     <CheckBox x:Name="CmosRamEnabledCheckBox" Content="MZ-1R12 32KB CMOS RAM ボードを有効化"
                                               IsCheckedChanged="OnCmosSettingsChanged"/>
-                                    <Button x:Name="ClearCmosButton" Content="CMOS 消去" Click="OnClearCmosClick"/>
+                                    <Button x:Name="ClearCmosButton" Click="OnClearCmosClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="CMOS 消去" IconSize="13"/>
+                                    </Button>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
                                     <CheckBox x:Name="RamFileEnabledCheckBox" Content="MZ-1R18 64KB RAM ファイルボードを有効化"
                                               IsCheckedChanged="OnRamFileSettingsChanged"/>
-                                    <Button x:Name="ClearRamFileButton" Content="RAM ファイル消去" Click="OnClearRamFileClick"/>
+                                    <Button x:Name="ClearRamFileButton" Click="OnClearRamFileClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="RAM ファイル消去" IconSize="13"/>
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -65,7 +75,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="外観" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Palette}" Text="外観" FontWeight="Bold" FontSize="14"/>
                                 <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
                                     <TextBlock Text="UI テーマ:" VerticalAlignment="Center" Width="90"/>
                                     <ComboBox x:Name="ThemeComboBox" Grid.Column="1" Width="180" SelectionChanged="OnThemeChanged">
@@ -81,7 +91,10 @@
             </TabItem>
 
             <!-- 2. Sound Tab -->
-            <TabItem Header="サウンド">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="サウンド" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Volume & Pan Card -->
@@ -89,7 +102,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="音量・ステレオ定位 (パン)" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="音量・ステレオ定位 (パン)" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
                                 
                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
                                     <TextBlock Text="マスター" VerticalAlignment="Center" Width="72"/>
@@ -166,7 +179,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="DCSG 音色スタイル" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Sparkle}" Text="DCSG 音色スタイル" FontWeight="Bold" FontSize="14"/>
                                 <CheckBox x:Name="DcsgWavetableCheckBox" Content="波形メモリ音源を使用 (OFF = 標準DCSG音源)"
                                           IsCheckedChanged="OnDcsgStyleChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
@@ -186,7 +199,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="マスターリバーブ (全音源に適用)" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Sliders}" Text="マスターリバーブ (全音源に適用)" FontWeight="Bold" FontSize="14"/>
                                 <CheckBox x:Name="ReverbEnabledCheckBox" Content="リバーブを有効にする (残響効果)"
                                           IsCheckedChanged="OnReverbChanged"/>
                                 
@@ -212,7 +225,10 @@
             </TabItem>
 
             <!-- 3. Media Tab -->
-            <TabItem Header="メディア">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.QuickDisk}" Text="メディア" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Quick Disk Auto Key Card -->
@@ -220,7 +236,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="クイックディスク 自動キー入力" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.QuickDisk}" Text="クイックディスク 自動キー入力" FontWeight="Bold" FontSize="14"/>
                                 <CheckBox x:Name="QdAutoKeyEnabledCheckBox" Content="クイックディスク挿入時に指定キーを自動入力する"
                                           IsCheckedChanged="OnQdAutoKeyChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
@@ -240,7 +256,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <TextBlock Text="カセットテープ (CMT) 設定" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Tape}" Text="カセットテープ (CMT) 設定" FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="自動キー入力、高速ロード、.mzt ドロップ時の挿入先を設定します。" FontSize="12" Opacity="0.7"/>
                                 <StackPanel Spacing="8" Margin="0,4,0,0">
                                     <CheckBox x:Name="TapeAutoKeyCheckBox" Content="テープ挿入時に 'C' を自動入力する"
@@ -257,7 +273,10 @@
             </TabItem>
 
             <!-- 4. Input Tab -->
-            <TabItem Header="入力">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.Input}" Text="入力" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <!-- Host Keyboard Special Keys Card (Compact Launcher + Help) -->
@@ -266,15 +285,16 @@
                                 CornerRadius="8" Padding="14">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-                                    <TextBlock Text="キーボード特殊キー割り当て &amp; ヘルプ" FontWeight="Bold" FontSize="14"/>
+                                    <local:IconText IconData="{x:Static local:MenuIcons.Keyboard}" Text="キーボード特殊キー割り当て &amp; ヘルプ" FontWeight="Bold" FontSize="14"/>
                                     <TextBlock x:Name="KeyboardOverridesSummaryText"
                                                FontSize="12" Opacity="0.72" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <Button x:Name="OpenKeyboardMappingButton"
                                         Grid.Column="1"
-                                        Content="割り当て設定・ヘルプ..."
                                         VerticalAlignment="Center"
-                                        Click="OnOpenKeyboardMappingClick"/>
+                                        Click="OnOpenKeyboardMappingClick">
+                                    <local:IconText IconData="{x:Static local:MenuIcons.Keyboard}" Text="割り当て設定・ヘルプ..." IconSize="13"/>
+                                </Button>
                             </Grid>
                         </Border>
 
@@ -283,7 +303,7 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="ゲームコントローラー → MZ-1500 キーボード / 本体操作 割り当て" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Input}" Text="ゲームコントローラー → MZ-1500 キーボード / 本体操作 割り当て" FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="Windows に接続されたゲームパッドの入力を、MZ-1500 のキーや本体操作（ポーズ・再開・クイックセーブ/ロード・巻き戻し・やり直し）へ割り当てます。"
                                            FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
@@ -301,8 +321,10 @@
                                     <TextBlock Text="コントローラー:" VerticalAlignment="Center" Width="96"/>
                                     <ComboBox x:Name="GamepadDeviceComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
                                               SelectionChanged="OnGamepadDeviceSelectionChanged"/>
-                                    <Button x:Name="RefreshGamepadsButton" Grid.Column="2" Content="再検索"
-                                            Click="OnRefreshGamepadsClick"/>
+                                    <Button x:Name="RefreshGamepadsButton" Grid.Column="2"
+                                            Click="OnRefreshGamepadsClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="再検索" IconSize="13"/>
+                                    </Button>
                                 </Grid>
 
                                 <!-- Live Controller Monitor Banner -->
@@ -325,10 +347,18 @@
                                               SelectionChanged="OnGamepadProfileSelectionChanged"/>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="104,0,0,0">
-                                    <Button x:Name="DuplicateProfileButton" Content="複製..." Click="OnDuplicateProfileClick"/>
-                                    <Button x:Name="RenameProfileButton" Content="名前変更..." Click="OnRenameProfileClick"/>
-                                    <Button x:Name="DeleteProfileButton" Content="削除" Click="OnDeleteProfileClick"/>
-                                    <Button x:Name="RestoreDefaultProfilesButton" Content="既定プリセット復元" Click="OnRestoreDefaultProfilesClick"/>
+                                    <Button x:Name="DuplicateProfileButton" Click="OnDuplicateProfileClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Copy}" Text="複製..." IconSize="13"/>
+                                    </Button>
+                                    <Button x:Name="RenameProfileButton" Click="OnRenameProfileClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Edit}" Text="名前変更..." IconSize="13"/>
+                                    </Button>
+                                    <Button x:Name="DeleteProfileButton" Click="OnDeleteProfileClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="削除" IconSize="13"/>
+                                    </Button>
+                                    <Button x:Name="RestoreDefaultProfilesButton" Click="OnRestoreDefaultProfilesClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="既定プリセット復元" IconSize="13"/>
+                                    </Button>
                                 </StackPanel>
 
                                 <!-- Tuning Sliders -->
@@ -376,7 +406,7 @@
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="ジョイスティック (MZ-1X03) エミュレーション" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                    <local:IconText IconData="{x:Static local:MenuIcons.Hardware}" Text="ジョイスティック (MZ-1X03) エミュレーション" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
                                     <Border Background="#2B3340" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
                                         <TextBlock Text="Coming Soon" FontSize="11" Foreground="#FF9800" FontWeight="SemiBold"/>
                                     </Border>
@@ -409,14 +439,17 @@
             </TabItem>
 
             <!-- 5. Capture Tab -->
-            <TabItem Header="録画・撮影">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.Capture}" Text="録画・撮影" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="MP4 動画録画 (H.264 + AAC)" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Video}" Text="MP4 動画録画 (H.264 + AAC)" FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="ゲーム画面と音声 (48 kHz ステレオ) をリアルタイムで MP4 (H.264 + AAC) に録画します。標準では Windows 内蔵機能を使うため ffmpeg.exe の用意は不要です。" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
                                 <StackPanel Spacing="12" Margin="0,4,0,0">
@@ -431,7 +464,9 @@
                                         <TextBlock Text="FFmpeg パス:" VerticalAlignment="Center" Width="115"/>
                                         <TextBox x:Name="FfmpegPathTextBox" Grid.Column="1" PlaceholderText="ffmpeg.exe のパス (空欄で PATH から自動検出)"
                                                  TextChanged="OnCaptureOptionsChanged"/>
-                                        <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Content="参照..." Margin="8,0,0,0" Click="OnBrowseFfmpegClick"/>
+                                        <Button x:Name="BrowseFfmpegButton" Grid.Column="2" Margin="8,0,0,0" Click="OnBrowseFfmpegClick">
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="参照..." IconSize="13"/>
+                                        </Button>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Text="フレームレート:" VerticalAlignment="Center" Width="115"/>
@@ -463,14 +498,17 @@
             </TabItem>
 
             <!-- 6. State / Rewind Tab -->
-            <TabItem Header="ステート・巻き戻し">
+            <TabItem>
+                <TabItem.Header>
+                    <local:IconText IconData="{x:Static local:MenuIcons.State}" Text="ステート・巻き戻し" IconSize="13"/>
+                </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="巻き戻し &amp; 進め直し (Rewind / Step Forward)" FontWeight="Bold" FontSize="14"/>
+                                <local:IconText IconData="{x:Static local:MenuIcons.Rewind}" Text="巻き戻し &amp; 進め直し (Rewind / Step Forward)" FontWeight="Bold" FontSize="14"/>
                                 <TextBlock Text="プレイ中の状態をメモリへ定期記録し、ミス前の数フレーム巻き戻し (F8) や、戻し過ぎた分の進め直し (F10) を行えます。"
                                            FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
 
@@ -512,7 +550,9 @@
 
                                 <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
                                     <TextBlock x:Name="RewindStatsText" Text="" VerticalAlignment="Center" FontSize="12" Opacity="0.75"/>
-                                    <Button x:Name="ClearRewindButton" Content="履歴をクリア" Click="OnClearRewindHistoryClick"/>
+                                    <Button x:Name="ClearRewindButton" Click="OnClearRewindHistoryClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="履歴をクリア" IconSize="13"/>
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>

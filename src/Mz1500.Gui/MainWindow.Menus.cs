@@ -529,6 +529,7 @@ public partial class MainWindow
             var profileName = profile.Name;
             var item = new MenuItem
             {
+                Icon = MenuGlyphIcon.Create(MenuIcons.Input, MenuCategory.Emulator),
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = string.Equals(profileName, activeName, StringComparison.Ordinal),
                 Header = new MenuHeaderLabel { Text = profileName, Category = MenuCategory.Emulator },

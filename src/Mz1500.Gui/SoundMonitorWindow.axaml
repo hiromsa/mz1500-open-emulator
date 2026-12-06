@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
         x:Class="Mz1500.Gui.SoundMonitorWindow"
         Title="Sound Monitor"
         Icon="/Assets/app.ico"
@@ -14,8 +15,8 @@
                 CornerRadius="8" Padding="12">
             <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
-                    <TextBlock Text="Channel" Width="92" FontWeight="Bold" FontSize="13"/>
-                    <TextBlock Grid.Column="1" Text="Level (peak, decays)" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                    <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="Channel" Width="92" FontWeight="Bold" FontSize="13" IconSize="13"/>
+                    <local:IconText Grid.Column="1" IconData="{x:Static local:MenuIcons.Meter}" Text="Level (peak, decays)" FontWeight="Bold" FontSize="13" IconSize="13" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Text="Switch" Width="64" FontWeight="Bold" FontSize="13" TextAlignment="Center"/>
                 </Grid>
                 <StackPanel x:Name="Rows"/>
@@ -25,7 +26,9 @@
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock VerticalAlignment="Center" FontSize="11" Opacity="0.7" TextWrapping="Wrap"
                        Text="Click the switch to cycle ON → SOLO → MUTE. SOLO mutes every other channel. The bars indicate activity, not volume."/>
-            <Button x:Name="AllOnButton" Grid.Column="1" Content="All ON" MinWidth="76" Margin="10,0,0,0" Click="OnAllOnClick"/>
+            <Button x:Name="AllOnButton" Grid.Column="1" MinWidth="76" Margin="10,0,0,0" Click="OnAllOnClick">
+                <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="All ON" IconSize="13"/>
+            </Button>
         </Grid>
 
         <Button Content="Close" HorizontalAlignment="Right" Margin="0,4,0,0" MinWidth="88" Click="OnCloseClick"/>

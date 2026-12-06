@@ -86,10 +86,14 @@
                 </StackPanel>
                 <TextBlock x:Name="LibraryFolderText" Grid.Column="1" FontSize="11.5" Opacity="0.88"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <Button x:Name="ChangeFolderButton" Grid.Column="2" Classes="Tertiary" Content="変更..." FontSize="11.5" Padding="8,3"
-                        Click="OnChangeLibraryFolderClick"/>
-                <Button Grid.Column="3" Classes="Tertiary" Content="フォルダを開く" FontSize="11.5" Padding="8,3"
-                        Click="OnOpenLibraryFolderClick"/>
+                <Button x:Name="ChangeFolderButton" Grid.Column="2" Classes="Tertiary" FontSize="11.5" Padding="8,3"
+                        Click="OnChangeLibraryFolderClick">
+                    <local:IconText IconData="{x:Static local:MenuIcons.Edit}" Text="変更..." IconSize="12"/>
+                </Button>
+                <Button Grid.Column="3" Classes="Tertiary" FontSize="11.5" Padding="8,3"
+                        Click="OnOpenLibraryFolderClick">
+                    <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="フォルダを開く" IconSize="12"/>
+                </Button>
                 <TextBlock Grid.Column="4" Text="※ フォルダ・ZIP のドロップでも取り込めます"
                            FontSize="11" Opacity="0.62" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </Grid>

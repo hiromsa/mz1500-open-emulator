@@ -1126,6 +1126,7 @@ public partial class MainWindow : Window
                     var label = string.IsNullOrEmpty(bank.Name) ? $"Disk {bank.Index + 1}" : bank.Name;
                     var item = new MenuItem
                     {
+                        Icon = MenuGlyphIcon.Create(MenuIcons.Floppy, MenuCategory.Expansion),
                         Header = $"{bank.Index + 1}. {EscapeMenuHeader(label)}",
                         ToggleType = MenuItemToggleType.Radio,
                         IsChecked = bank.Index == currentBank,
@@ -1164,6 +1165,7 @@ public partial class MainWindow : Window
             var isAvailable = File.Exists(path);
             var item = new MenuItem
             {
+                Icon = MenuGlyphIcon.Create(MenuIcons.Floppy, MenuCategory.Expansion),
                 Header = $"_{(i + 1) % 10}. {EscapeMenuHeader(Path.GetFileName(path))}",
                 IsEnabled = isAvailable,
                 ToggleType = MenuItemToggleType.Radio,
@@ -1826,6 +1828,7 @@ public partial class MainWindow : Window
         AddQdGroupItem(new Separator());
         AddQdGroupItem(new MenuItem
         {
+            Icon = MenuGlyphIcon.Create(MenuIcons.Library, MenuCategory.Emulator),
             Header = $"グループ: {EscapeMenuHeader(group.Title)}",
             IsEnabled = false,
         });
@@ -1842,6 +1845,7 @@ public partial class MainWindow : Window
 
             var menuItem = new MenuItem
             {
+                Icon = MenuGlyphIcon.Create(isTapeTarget ? MenuIcons.Tape : MenuIcons.QuickDisk, MenuCategory.Standard),
                 Header = $"{i + 1}. {EscapeMenuHeader(groupItem.DisplayLabel)}{targetSuffix}",
                 IsEnabled = isAvailable,
                 ToggleType = MenuItemToggleType.Radio,
@@ -1896,6 +1900,7 @@ public partial class MainWindow : Window
             var isAvailable = File.Exists(path);
             var item = new MenuItem
             {
+                Icon = MenuGlyphIcon.Create(MenuIcons.QuickDisk, MenuCategory.Standard),
                 Header = $"_{(i + 1) % 10}. {EscapeMenuHeader(Path.GetFileName(path))}",
                 IsEnabled = isAvailable,
                 ToggleType = MenuItemToggleType.Radio,

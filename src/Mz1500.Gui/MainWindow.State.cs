@@ -305,7 +305,11 @@ public partial class MainWindow
                 : "(Empty)";
             var header = $"_{slotIndex % 10}. Slot {slotIndex}  {EscapeMenuHeader(summary)}";
 
-            var saveItem = new MenuItem { Header = header };
+            var saveItem = new MenuItem
+            {
+                Icon = MenuGlyphIcon.Create(MenuIcons.Save, MenuCategory.Emulator),
+                Header = header,
+            };
             if (hasMeta)
             {
                 ToolTip.SetTip(saveItem, slotMeta!.MediaSummary);
@@ -316,6 +320,7 @@ public partial class MainWindow
 
             var loadItem = new MenuItem
             {
+                Icon = MenuGlyphIcon.Create(MenuIcons.Load, MenuCategory.Emulator),
                 Header = header,
                 IsEnabled = hasMeta,
             };

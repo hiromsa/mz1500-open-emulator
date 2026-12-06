@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -63,6 +64,120 @@ public sealed class MenuGlyphIcon : PathIcon
         Width = 14;
         Height = 14;
         Opacity = 0.85;
+    }
+
+    public static MenuGlyphIcon Create(string pathData, MenuCategory category = MenuCategory.Standard) =>
+        new()
+        {
+            Data = Geometry.Parse(pathData),
+            Category = category,
+        };
+}
+
+/// <summary>
+/// Compact horizontal icon + text control for tab headers, section titles, and buttons.
+/// </summary>
+public sealed class IconText : StackPanel
+{
+    public static readonly StyledProperty<string> TextProperty =
+        AvaloniaProperty.Register<IconText, string>(nameof(Text), string.Empty);
+
+    public static readonly StyledProperty<string> IconDataProperty =
+        AvaloniaProperty.Register<IconText, string>(nameof(IconData), string.Empty);
+
+    public static readonly StyledProperty<double> IconSizeProperty =
+        AvaloniaProperty.Register<IconText, double>(nameof(IconSize), 14.0);
+
+    public static readonly StyledProperty<double> IconOpacityProperty =
+        AvaloniaProperty.Register<IconText, double>(nameof(IconOpacity), 0.85);
+
+    public static readonly StyledProperty<double> FontSizeProperty =
+        TextElement.FontSizeProperty.AddOwner<IconText>();
+
+    public static readonly StyledProperty<FontWeight> FontWeightProperty =
+        TextElement.FontWeightProperty.AddOwner<IconText>();
+
+    private readonly PathIcon icon;
+    private readonly TextBlock label;
+
+    public string Text
+    {
+        get => GetValue(TextProperty);
+        set => SetValue(TextProperty, value);
+    }
+
+    public string IconData
+    {
+        get => GetValue(IconDataProperty);
+        set => SetValue(IconDataProperty, value);
+    }
+
+    public double IconSize
+    {
+        get => GetValue(IconSizeProperty);
+        set => SetValue(IconSizeProperty, value);
+    }
+
+    public double IconOpacity
+    {
+        get => GetValue(IconOpacityProperty);
+        set => SetValue(IconOpacityProperty, value);
+    }
+
+    public double FontSize
+    {
+        get => GetValue(FontSizeProperty);
+        set => SetValue(FontSizeProperty, value);
+    }
+
+    public FontWeight FontWeight
+    {
+        get => GetValue(FontWeightProperty);
+        set => SetValue(FontWeightProperty, value);
+    }
+
+    public IconText()
+    {
+        Orientation = Orientation.Horizontal;
+        Spacing = 6;
+        VerticalAlignment = VerticalAlignment.Center;
+
+        icon = new PathIcon
+        {
+            Width = 14,
+            Height = 14,
+            Opacity = 0.85,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        label = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        Children.Add(icon);
+        Children.Add(label);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TextProperty)
+        {
+            label.Text = Text;
+        }
+        else if (change.Property == IconDataProperty)
+        {
+            icon.Data = string.IsNullOrEmpty(IconData) ? null : Geometry.Parse(IconData);
+        }
+        else if (change.Property == IconSizeProperty)
+        {
+            icon.Width = IconSize;
+            icon.Height = IconSize;
+        }
+        else if (change.Property == IconOpacityProperty)
+        {
+            icon.Opacity = IconOpacity;
+        }
     }
 }
 
@@ -294,4 +409,9 @@ public static class MenuIcons
     public const string Split = "M14 4l2.29 2.29-2.88 2.88 1.42 1.42 2.88-2.88L20 10V4h-6zm-4 0H4v6l2.29-2.29 4.71 4.7V20h2v-8.41l-5.29-5.3L10 4z";
     public const string ArchiveZip = "M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10h-2v-2h2v2zm0-4h-2v-2h2v2zm2 2h-2v-2h2v2zm-2-6v2h-2V8h2z";
     public const string More = "M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
+    public const string Clock = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z";
+    public const string Aspect = "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-2-6h-2v2h-2v2h4v-4zm-6-6H7v4h2V9h2V7z";
+    public const string Palette = "M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z";
+    public const string Edit = "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z";
+    public const string Sliders = "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z";
 }

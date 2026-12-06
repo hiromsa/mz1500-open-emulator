@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
         x:Class="Mz1500.Gui.KeyboardMappingWindow"
         Title="MZ-1500 キーボード割り当て &amp; ヘルプ"
         Icon="/Assets/app.ico"
@@ -16,8 +17,9 @@
                 CornerRadius="8"
                 Padding="12,10">
             <StackPanel Spacing="4">
-                <TextBlock Text="MZ-1500 特殊キー割り当て &amp; キー操作ヘルプ"
-                           FontWeight="Bold" FontSize="14"/>
+                <local:IconText IconData="{x:Static local:MenuIcons.Keyboard}"
+                                Text="MZ-1500 特殊キー割り当て &amp; キー操作ヘルプ"
+                                FontWeight="Bold" FontSize="14"/>
                 <TextBlock Text="英数字と通常の記号（= + * ( ) ? ' &quot; &amp; など）は Windows キーボードの印字どおり自動入力されます（SHIFT も自動調整）。下の一覧で MZ-1500 固有キーの役割確認（ヘルプ）およびキー変更を行えます。"
                            FontSize="12" Opacity="0.78" TextWrapping="Wrap"/>
             </StackPanel>
@@ -64,8 +66,9 @@
                 CornerRadius="8"
                 Padding="12,8">
             <StackPanel Spacing="3">
-                <TextBlock Text="ファンクションキー &amp; エミュレータ ショートカット"
-                           FontSize="12" FontWeight="SemiBold"/>
+                <local:IconText IconData="{x:Static local:MenuIcons.Info}"
+                                Text="ファンクションキー &amp; エミュレータ ショートカット"
+                                FontSize="12" FontWeight="SemiBold" IconSize="13"/>
                 <TextBlock Text="・F1〜F5: ファンクション (PF1〜PF5)   ｜  Ctrl+K: ソフトウェアキーボード   ｜  Ctrl+Shift+D: デバッガ   ｜  Ctrl+,: 詳細設定"
                            FontSize="11.5" Opacity="0.78" TextWrapping="Wrap"/>
                 <TextBlock Text="・F6/F7: クイックセーブ/ロード  ｜  F8/F10: 巻き戻し/進める  ｜  F11: 全画面  ｜  F12: リセット  ｜  Ctrl+P: 一時停止  ｜  Ctrl+1〜8: 倍率"
@@ -77,8 +80,9 @@
         <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
             <Button x:Name="RestoreAllDefaultsButton"
                     Grid.Column="0"
-                    Content="すべて既定に戻す"
-                    Click="OnRestoreAllDefaultsClick"/>
+                    Click="OnRestoreAllDefaultsClick">
+                <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="すべて既定に戻す" IconSize="13"/>
+            </Button>
             <Button x:Name="CloseButton"
                     Grid.Column="2"
                     Content="閉じる"
