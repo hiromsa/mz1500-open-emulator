@@ -446,6 +446,8 @@ public sealed class Mz1500Machine
                 Mixer.Remove(Opm);
                 Opm.Reset();
             }
+
+            ApplyMonitorSwitches();
         }
     }
 
@@ -534,14 +536,16 @@ public sealed class Mz1500Machine
         psgRightActive = newRight;
         ApplyDcsgGains(0);
         ApplyDcsgGains(1);
-        ApplyDcsgSwitches();
+        ApplyMonitorSwitches();
     }
 
-    // DCSG volume / pan / monitor switches (sound debugging), applied to the
-    // chip gains immediately so the GUI can change them while a song plays.
+    // DCSG / BEEP / OPM volume, pan, and monitor switches (sound debugging),
+    // applied immediately so the GUI can change them while a song plays.
     private readonly double[] dcsgVolumes = [1.0, 1.0];
     private readonly AudioPan[] dcsgPans = [AudioPan.Center, AudioPan.Center];
     private readonly DcsgChannelSwitch[,] dcsgSwitches = new DcsgChannelSwitch[2, 4];
+    private DcsgChannelSwitch beepSwitch;
+    private readonly DcsgChannelSwitch[] opmSwitches = new DcsgChannelSwitch[8];
 
     /// <summary>Sets the DCSG volume of one chip (0 = left PSG, 1 = right PSG)
     /// as a linear gain (1.0 = full level).</summary>
@@ -574,43 +578,96 @@ public sealed class Mz1500Machine
     public void SetDcsgChannelSwitch(int chipIndex, int channel, DcsgChannelSwitch value)
     {
         dcsgSwitches[chipIndex, channel] = value;
-        ApplyDcsgSwitches();
+        ApplyMonitorSwitches();
     }
 
     /// <summary>Current monitor switch of one DCSG channel.</summary>
     public DcsgChannelSwitch GetDcsgChannelSwitch(int chipIndex, int channel) =>
         dcsgSwitches[chipIndex, channel];
 
-    /// <summary>Whether the DCSG channel is audible under the current monitor
-    /// switches (a soloed channel takes priority over every other channel).</summary>
-    public bool IsDcsgChannelAudible(int chipIndex, int channel)
+    /// <summary>Sets the monitor switch (On / Solo / Mute) of the BEEP speaker channel.</summary>
+    public void SetBeepSwitch(DcsgChannelSwitch value)
     {
-        var anySolo = false;
-        for (var chip = 0; chip < 2 && !anySolo; chip++)
+        beepSwitch = value;
+        ApplyMonitorSwitches();
+    }
+
+    /// <summary>Current monitor switch of the BEEP speaker channel.</summary>
+    public DcsgChannelSwitch GetBeepSwitch() => beepSwitch;
+
+    /// <summary>Sets the monitor switch (On / Solo / Mute) of one YM2151 FM channel (0-7).</summary>
+    public void SetOpmChannelSwitch(int channel, DcsgChannelSwitch value)
+    {
+        opmSwitches[channel & 7] = value;
+        ApplyMonitorSwitches();
+    }
+
+    /// <summary>Current monitor switch of one YM2151 FM channel (0-7).</summary>
+    public DcsgChannelSwitch GetOpmChannelSwitch(int channel) => opmSwitches[channel & 7];
+
+    /// <summary>Whether the DCSG channel is audible under the current monitor switches.</summary>
+    public bool IsDcsgChannelAudible(int chipIndex, int channel) =>
+        IsSwitchAudible(dcsgSwitches[chipIndex, channel], IsAnySoloActive());
+
+    /// <summary>Whether BEEP output is audible under the current monitor switches.</summary>
+    public bool IsBeepAudible() => IsSwitchAudible(beepSwitch, IsAnySoloActive());
+
+    /// <summary>Whether an enabled YM2151 FM channel (0-7) is audible under the current monitor switches.</summary>
+    public bool IsOpmChannelAudible(int channel) =>
+        OpmEnabled && IsSwitchAudible(opmSwitches[channel & 7], IsAnySoloActive());
+
+    private static bool IsSwitchAudible(DcsgChannelSwitch value, bool anySolo) =>
+        value != DcsgChannelSwitch.Mute && (!anySolo || value == DcsgChannelSwitch.Solo);
+
+    private bool IsAnySoloActive()
+    {
+        for (var chip = 0; chip < 2; chip++)
         {
             for (var ch = 0; ch < 4; ch++)
             {
                 if (dcsgSwitches[chip, ch] == DcsgChannelSwitch.Solo)
                 {
-                    anySolo = true;
-                    break;
+                    return true;
                 }
             }
         }
 
-        var value = dcsgSwitches[chipIndex, channel];
-        return value != DcsgChannelSwitch.Mute && (!anySolo || value == DcsgChannelSwitch.Solo);
+        if (beepSwitch == DcsgChannelSwitch.Solo)
+        {
+            return true;
+        }
+
+        if (OpmEnabled)
+        {
+            for (var ch = 0; ch < opmSwitches.Length; ch++)
+            {
+                if (opmSwitches[ch] == DcsgChannelSwitch.Solo)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
-    private void ApplyDcsgSwitches()
+    private void ApplyMonitorSwitches()
     {
+        var anySolo = IsAnySoloActive();
         for (var chip = 0; chip < 2; chip++)
         {
             var psg = chip == 0 ? PsgLeft : PsgRight;
             for (var ch = 0; ch < 4; ch++)
             {
-                psg.SetChannelMuted(ch, !IsDcsgChannelAudible(chip, ch));
+                psg.SetChannelMuted(ch, !IsSwitchAudible(dcsgSwitches[chip, ch], anySolo));
             }
+        }
+
+        Beep.SetMonitorMuted(!IsSwitchAudible(beepSwitch, anySolo));
+
+        for (var ch = 0; ch < opmSwitches.Length; ch++)
+        {
+            Opm.SetChannelMuted(ch, !OpmEnabled || !IsSwitchAudible(opmSwitches[ch], anySolo));
         }
     }
 
@@ -622,6 +679,19 @@ public sealed class Mz1500Machine
         PsgLeft.GetChannelLevel(2), PsgLeft.GetChannelLevel(3),
         PsgRight.GetChannelLevel(0), PsgRight.GetChannelLevel(1),
         PsgRight.GetChannelLevel(2), PsgRight.GetChannelLevel(3),
+    ];
+
+    /// <summary>Snapshot of the BEEP output meter level (0-1).</summary>
+    public float GetBeepLevel() => Beep.GetOutputLevel();
+
+    /// <summary>Snapshot of the eight YM2151 FM channel meter levels (0-1).
+    /// Returns all zeros when the OPM board is disabled.</summary>
+    public float[] GetOpmChannelLevels() =>
+    [
+        Opm.GetChannelLevel(0), Opm.GetChannelLevel(1),
+        Opm.GetChannelLevel(2), Opm.GetChannelLevel(3),
+        Opm.GetChannelLevel(4), Opm.GetChannelLevel(5),
+        Opm.GetChannelLevel(6), Opm.GetChannelLevel(7),
     ];
 
     /// <summary>Sets the BEEP output volume as a linear gain (1.0 = full level).</summary>

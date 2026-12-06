@@ -92,8 +92,14 @@ public sealed class EmulatorSettings
     /// <summary>Volume of the BEEP (1 bit PCM speaker) (0-1).</summary>
     public double BeepVolume { get; set; } = 1.0;
 
+    /// <summary>Monitor switch of the BEEP speaker (0 = on, 1 = solo, 2 = mute).</summary>
+    public int BeepSwitch { get; set; }
+
     /// <summary>Volume of the YM2151 (OPM) board (0-1).</summary>
     public double Ym2151Volume { get; set; } = 1.0;
+
+    /// <summary>Monitor switches of the 8 YM2151 FM channels (0 = on, 1 = solo, 2 = mute).</summary>
+    public int[] Ym2151Switches { get; set; } = new int[8];
 
     // --- DCSG sound style (wavetable mode) and reverb ------------------------
     // Both are opt-in; everything off keeps the stock MZ-1500 sound.
@@ -312,7 +318,12 @@ public sealed class EmulatorSettings
                 }
 
                 BeepVolume = Math.Clamp(stored.BeepVolume, 0.0, 1.0);
+                BeepSwitch = Math.Clamp(stored.BeepSwitch, 0, 2);
                 Ym2151Volume = Math.Clamp(stored.Ym2151Volume, 0.0, 1.0);
+                if (stored.Ym2151Switches is { Length: 8 } opmSwitches)
+                {
+                    Ym2151Switches = opmSwitches.Select(value => Math.Clamp(value, 0, 2)).ToArray();
+                }
                 DcsgWavetableEnabled = stored.DcsgWavetableEnabled;
                 DcsgWaveform = Enum.IsDefined(stored.DcsgWaveform) ? stored.DcsgWaveform : DcsgWaveform.RoundedSaw;
                 ReverbEnabled = stored.ReverbEnabled;

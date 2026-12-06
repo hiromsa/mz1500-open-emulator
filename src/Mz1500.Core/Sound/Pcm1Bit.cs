@@ -50,6 +50,8 @@ public sealed class Pcm1Bit(
     private double lpfAlpha = 1.0; // 1.0 disables the filter (pass through)
     private double lpfLeft;
     private double lpfRight;
+    private bool monitorMuted;
+    private float monitorLevel;
 
     public string Name => "1-Bit PCM (BEEP)";
 
@@ -64,6 +66,15 @@ public sealed class Pcm1Bit(
 
     /// <summary>Number of signal transitions since the last reset (diagnostics).</summary>
     public long SignalChanges { get; private set; }
+
+    /// <summary>Mutes (or unmutes) BEEP output for the sound monitor.</summary>
+    public void SetMonitorMuted(bool muted) => monitorMuted = muted;
+
+    /// <summary>Whether BEEP output is muted by the sound monitor.</summary>
+    public bool IsMonitorMuted => monitorMuted;
+
+    /// <summary>Peak BEEP output level (0-1) during the recent mixing batch, for meter displays.</summary>
+    public float GetOutputLevel() => monitorLevel;
 
     /// <summary>
     /// Sets the speaker input signal level at the given machine T state.
@@ -94,6 +105,7 @@ public sealed class Pcm1Bit(
         prevDcInputLeft = prevDcOutputLeft = 0;
         prevDcInputRight = prevDcOutputRight = 0;
         lpfLeft = lpfRight = 0;
+        monitorLevel = 0f; // the monitor mute survives a machine reset
     }
 
     public void Initialize(int sampleRateHz)
@@ -105,6 +117,7 @@ public sealed class Pcm1Bit(
 
     public void Mix(Span<int> buffer, int sampleCount)
     {
+        var batchPeak = 0;
         for (var i = 0; i < sampleCount; i++)
         {
             var windowEnd = (samplesRendered + 1) * tStatesPerSample;
@@ -146,9 +159,23 @@ public sealed class Pcm1Bit(
             positiveT = negativeT = 0;
             var dcLeft = ApplyDcBlock(lastLevelLeft, ref prevDcInputLeft, ref prevDcOutputLeft);
             var dcRight = ApplyDcBlock(lastLevelRight, ref prevDcInputRight, ref prevDcOutputRight);
-            buffer[2 * i] += ApplySpeakerLpf(dcLeft, ref lpfLeft);
-            buffer[2 * i + 1] += ApplySpeakerLpf(dcRight, ref lpfRight);
+            var outLeft = ApplySpeakerLpf(dcLeft, ref lpfLeft);
+            var outRight = ApplySpeakerLpf(dcRight, ref lpfRight);
+            if (!monitorMuted)
+            {
+                buffer[2 * i] += outLeft;
+                buffer[2 * i + 1] += outRight;
+                var peak = Math.Max(Math.Abs(outLeft), Math.Abs(outRight));
+                if (peak > batchPeak)
+                {
+                    batchPeak = peak;
+                }
+            }
         }
+
+        monitorLevel = monitorMuted || peakAmplitude <= 0
+            ? 0f
+            : Math.Clamp((float)batchPeak / peakAmplitude, 0f, 1f);
     }
 
     /// <summary>

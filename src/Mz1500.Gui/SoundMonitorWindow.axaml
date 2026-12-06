@@ -4,22 +4,48 @@
         x:Class="Mz1500.Gui.SoundMonitorWindow"
         Title="Sound Monitor"
         Icon="/Assets/app.ico"
-        Width="440"
+        Width="460"
         SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">
-    <StackPanel Margin="16" Spacing="12">
+    <StackPanel Margin="12" Spacing="8">
         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
-                CornerRadius="8" Padding="12">
-            <StackPanel Spacing="6">
-                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
-                    <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="Channel" Width="92" FontWeight="Bold" FontSize="13" IconSize="13"/>
-                    <local:IconText Grid.Column="1" IconData="{x:Static local:MenuIcons.Meter}" Text="Level (peak, decays)" FontWeight="Bold" FontSize="13" IconSize="13" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="Switch" Width="64" FontWeight="Bold" FontSize="13" TextAlignment="Center"/>
+                CornerRadius="8" Padding="10">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,2">
+                    <local:IconText IconData="{x:Static local:MenuIcons.Sound}" Text="Channel" Width="96" FontWeight="Bold" FontSize="12" IconSize="12"/>
+                    <local:IconText Grid.Column="1" IconData="{x:Static local:MenuIcons.Meter}" Text="Level (peak, decays)" FontWeight="Bold" FontSize="12" IconSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="Switch" Width="60" FontWeight="Bold" FontSize="12" TextAlignment="Center"/>
                 </Grid>
-                <StackPanel x:Name="Rows"/>
+
+                <StackPanel x:Name="DcsgRows" Spacing="2"/>
+
+                <Separator Margin="0,2"/>
+
+                <StackPanel x:Name="BeepRows" Spacing="2"/>
+
+                <Separator Margin="0,2"/>
+
+                <Grid ColumnDefinitions="*,Auto" Margin="0,1,0,1">
+                    <local:IconText x:Name="OpmHeaderLabel" Grid.Column="0"
+                                    IconData="{x:Static local:MenuIcons.Hardware}"
+                                    Text="YM2151 (FM 8ch)"
+                                    FontSize="11.5" FontWeight="SemiBold" IconSize="12" Opacity="0.85"/>
+                    <Border x:Name="OpmDisabledBadge" Grid.Column="1"
+                            IsVisible="False"
+                            Background="{DynamicResource SemiColorFill1}"
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="6,1"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="無効 (Device で有効化)" FontSize="10.5" Opacity="0.72"/>
+                    </Border>
+                </Grid>
+
+                <StackPanel x:Name="OpmRows" Spacing="2"/>
             </StackPanel>
         </Border>
 
@@ -31,6 +57,6 @@
             </Button>
         </Grid>
 
-        <Button Content="Close" HorizontalAlignment="Right" Margin="0,4,0,0" MinWidth="88" Click="OnCloseClick"/>
+        <Button Content="Close" HorizontalAlignment="Right" Margin="0,2,0,0" MinWidth="88" Click="OnCloseClick"/>
     </StackPanel>
 </Window>

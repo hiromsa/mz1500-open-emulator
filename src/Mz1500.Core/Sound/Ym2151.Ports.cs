@@ -54,6 +54,15 @@ public sealed partial class Ym2151
     /// <summary>Last KeyOn operator mask (bits 0-3 = M1/C1/M2/C2) for channel 0-7.</summary>
     public byte GetKeyOnMask(int channel) => keyOnMasks[channel & 7];
 
+    /// <summary>Mutes (or unmutes) an FM channel (0-7) for the sound monitor.</summary>
+    public void SetChannelMuted(int channel, bool muted) => opm.SetChannelMuted(channel, muted);
+
+    /// <summary>Whether an FM channel (0-7) is muted by the sound monitor.</summary>
+    public bool IsChannelMuted(int channel) => opm.IsChannelMuted(channel);
+
+    /// <summary>Peak output level (0-1) of an FM channel (0-7) during the recent mixing batch.</summary>
+    public float GetChannelLevel(int channel) => Enabled ? opm.GetChannelLevel(channel) : 0f;
+
     /// <summary>Manually advances the internal timers (for deterministic testing).</summary>
     public void AdvanceChipClocks(int clocks)
     {
@@ -98,6 +107,12 @@ public sealed partial class Ym2151
     /// <inheritdoc />
     public void Mix(Span<int> buffer, int sampleCount)
     {
+        if (sampleCount <= 0)
+        {
+            return;
+        }
+
+        opm.ClearBatchPeaks();
         for (var i = 0; i < sampleCount; i++)
         {
             // Advance timers and native 64-clock OPM synthesis with output-sample
@@ -125,6 +140,8 @@ public sealed partial class Ym2151
             buffer[i * 2] += (sampleL * volumeFixed) >> VolumeFixedBits;
             buffer[i * 2 + 1] += (sampleR * volumeFixed) >> VolumeFixedBits;
         }
+
+        opm.UpdateChannelLevels();
     }
 
     private static long ComputeChipClocksPerSample(int clockHz, int rateHz) =>

@@ -39,12 +39,16 @@ namespace Mz1500.Core.Sound.Fm;
 internal sealed class OpmEngine
 {
     public const int ChipClocksPerSample = OpmRegisters.Operators * OpmRegisters.DefaultPrescale; // 64
+    private const float ChannelMeterFullScale = 16384f;
 
     private readonly OpmRegisters regs = new();
     private readonly FmChannel[] channels = new FmChannel[OpmRegisters.Channels];
     private readonly FmOperator[] operators = new FmOperator[OpmRegisters.Operators];
     private readonly bool[] timerRunning = new bool[2];
     private readonly long[] timerRemainingClocks = [-1, -1];
+    private readonly bool[] mutedChannels = new bool[OpmRegisters.Channels];
+    private readonly int[] batchPeaks = new int[OpmRegisters.Channels];
+    private readonly float[] channelLevels = new float[OpmRegisters.Channels];
 
     private uint envCounter;
     private byte status;
@@ -102,6 +106,26 @@ internal sealed class OpmEngine
         activeChannels = OpmRegisters.AllChannels;
         modifiedChannels = OpmRegisters.AllChannels;
         prepareCount = 0;
+        Array.Clear(batchPeaks);
+        Array.Clear(channelLevels); // the monitor mutes survive a machine reset
+    }
+
+    public void SetChannelMuted(int channel, bool muted) => mutedChannels[channel & 7] = muted;
+
+    public bool IsChannelMuted(int channel) => mutedChannels[channel & 7];
+
+    public float GetChannelLevel(int channel) => channelLevels[channel & 7];
+
+    public void ClearBatchPeaks() => Array.Clear(batchPeaks);
+
+    public void UpdateChannelLevels()
+    {
+        for (var ch = 0; ch < OpmRegisters.Channels; ch++)
+        {
+            channelLevels[ch] = mutedChannels[ch]
+                ? 0f
+                : Math.Clamp(batchPeaks[ch] / ChannelMeterFullScale, 0f, 1f);
+        }
     }
 
     public void Write(int regnum, byte data)
@@ -188,7 +212,19 @@ internal sealed class OpmEngine
         {
             if (YmfmHelpers.Bitfield(activeChannels, ch) != 0)
             {
-                channels[ch].Output4Op(ref outLeft, ref outRight);
+                var chLeft = 0;
+                var chRight = 0;
+                channels[ch].Output4Op(ref chLeft, ref chRight);
+                if (!mutedChannels[ch])
+                {
+                    outLeft += chLeft;
+                    outRight += chRight;
+                    var peak = Math.Max(Math.Abs(chLeft), Math.Abs(chRight));
+                    if (peak > batchPeaks[ch])
+                    {
+                        batchPeaks[ch] = peak;
+                    }
+                }
             }
         }
 

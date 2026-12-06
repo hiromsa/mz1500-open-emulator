@@ -151,4 +151,128 @@ public class DcsgMonitorTests
         Assert.InRange(levels[0], 0.9f, 1.0f); // the left chip's first channel sounds
         Assert.All(levels, level => Assert.InRange(level, 0f, 1f));
     }
+
+    [Fact]
+    public void Pcm1Bit_MonitorMute_SilencesOutputAndClearsLevel()
+    {
+        var beep = new Pcm1Bit(ClockHz, peakAmplitude: 8000, staticThresholdTStates: 2 * HardwareConstants.TStatesPerFrame);
+        beep.Reset();
+        beep.Initialize(SampleRate);
+        beep.SetSignal(true, 0);
+
+        var buffer = new int[400];
+        beep.Mix(buffer, 200);
+        Assert.True(Peak(buffer, 0) > 6000);
+        Assert.True(beep.GetOutputLevel() > 0.5f);
+
+        beep.SetMonitorMuted(true);
+        Array.Clear(buffer);
+        beep.Mix(buffer, 200);
+        Assert.Equal(0, Peak(buffer, 0));
+        Assert.Equal(0f, beep.GetOutputLevel());
+
+        beep.Reset();
+        Assert.True(beep.IsMonitorMuted);
+
+        beep.SetMonitorMuted(false);
+        beep.SetSignal(true, 0);
+        Array.Clear(buffer);
+        beep.Mix(buffer, 200);
+        Assert.True(Peak(buffer, 0) > 6000);
+        Assert.True(beep.GetOutputLevel() > 0.5f);
+    }
+
+    [Fact]
+    public void Ym2151_ChannelMuteAndLevel_IsolatesChannelZero()
+    {
+        var chip = new Ym2151(Ym2151.ReferenceClockHz);
+        chip.Initialize(SampleRate);
+        Ym2151PitchTests.ProgramTestNote(chip, keyOn: true);
+
+        var buffer = new int[2 * 4000];
+        chip.Mix(buffer, 4000);
+        Assert.True(Peak(buffer, 0) > 800);
+        Assert.True(chip.GetChannelLevel(0) > 0.1f);
+        Assert.Equal(0f, chip.GetChannelLevel(1));
+
+        chip.SetChannelMuted(0, true);
+        // Drain the 1-sample linear interpolation history, then verify steady silence.
+        Array.Clear(buffer);
+        chip.Mix(buffer, 16);
+        Array.Clear(buffer);
+        chip.Mix(buffer, 4000);
+        Assert.Equal(0, Peak(buffer, 0));
+        Assert.Equal(0f, chip.GetChannelLevel(0));
+
+        chip.Reset();
+        Assert.True(chip.IsChannelMuted(0));
+
+        chip.Enabled = false;
+        Assert.Equal(0f, chip.GetChannelLevel(0));
+
+        chip.Enabled = true;
+        chip.SetChannelMuted(0, false);
+        Ym2151PitchTests.ProgramTestNote(chip, keyOn: true);
+        Array.Clear(buffer);
+        chip.Mix(buffer, 4000);
+        Assert.True(Peak(buffer, 0) > 800);
+        Assert.True(chip.GetChannelLevel(0) > 0.1f);
+    }
+
+    [Fact]
+    public void Machine_CrossSourceSolo_MutesOtherChipsAndBeep()
+    {
+        var machine = new Mz1500Machine { OpmEnabled = true };
+
+        machine.SetOpmChannelSwitch(0, DcsgChannelSwitch.Solo);
+        Assert.True(machine.IsOpmChannelAudible(0));
+        Assert.False(machine.IsOpmChannelAudible(1));
+        Assert.False(machine.IsBeepAudible());
+        Assert.False(machine.IsDcsgChannelAudible(0, 0));
+        Assert.False(machine.IsDcsgChannelAudible(1, 0));
+        Assert.True(machine.Beep.IsMonitorMuted);
+        Assert.True(machine.PsgLeft.IsChannelMuted(0));
+
+        machine.SetOpmChannelSwitch(0, DcsgChannelSwitch.On);
+        machine.SetBeepSwitch(DcsgChannelSwitch.Solo);
+        Assert.True(machine.IsBeepAudible());
+        Assert.False(machine.IsOpmChannelAudible(0));
+        Assert.False(machine.IsDcsgChannelAudible(0, 0));
+        Assert.False(machine.Beep.IsMonitorMuted);
+        Assert.True(machine.Opm.IsChannelMuted(0));
+    }
+
+    [Fact]
+    public void Machine_DisabledOpmSolo_DoesNotSilenceDcsgOrBeep()
+    {
+        var machine = new Mz1500Machine { OpmEnabled = true };
+        machine.SetOpmChannelSwitch(0, DcsgChannelSwitch.Solo);
+        Assert.False(machine.IsBeepAudible());
+
+        machine.OpmEnabled = false;
+        Assert.False(machine.IsOpmChannelAudible(0));
+        Assert.True(machine.IsBeepAudible());
+        Assert.True(machine.IsDcsgChannelAudible(0, 0));
+        Assert.False(machine.Beep.IsMonitorMuted);
+        Assert.False(machine.PsgLeft.IsChannelMuted(0));
+        Assert.All(machine.GetOpmChannelLevels(), level => Assert.Equal(0f, level));
+    }
+
+    [Fact]
+    public void Machine_GetBeepAndOpmLevels_ReportActivityWhenEnabled()
+    {
+        var machine = new Mz1500Machine();
+        machine.Reset();
+        machine.OpmEnabled = true;
+
+        Ym2151PitchTests.ProgramTestNote(machine.Opm, keyOn: true);
+        machine.Beep.SetSignal(true, 0);
+        machine.Sound.AdvanceTo(2 * HardwareConstants.TStatesPerFrame);
+
+        Assert.True(machine.GetBeepLevel() > 0.5f);
+        var opmLevels = machine.GetOpmChannelLevels();
+        Assert.Equal(8, opmLevels.Length);
+        Assert.True(opmLevels[0] > 0.1f);
+        Assert.All(opmLevels, level => Assert.InRange(level, 0f, 1f));
+    }
 }
