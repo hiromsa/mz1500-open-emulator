@@ -23,13 +23,48 @@
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
                                 <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="ROM フォルダ" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="IPL.ROM / FONT.ROM / EXT.ROM が入ったフォルダを指定します。" FontSize="12" Opacity="0.7"/>
-                                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                    <TextBox x:Name="RomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"/>
-                                    <Button x:Name="BrowseRomButton" Grid.Column="1" Margin="8,0,0,0" Click="OnBrowseRomClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="参照..." IconSize="13"/>
-                                    </Button>
-                                </Grid>
+                                <TextBlock Text="モニタ ROM (IPL.ROM / EXT.ROM) とフォント ROM (FONT.ROM) のフォルダをそれぞれ指定できます。"
+                                           FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+
+                                <StackPanel Spacing="4" Margin="0,4,0,0">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <local:IconText Grid.Column="0" IconData="{x:Static local:MenuIcons.Machine}"
+                                                        Text="モニタ ROM フォルダ (IPL.ROM / EXT.ROM)" FontSize="12" FontWeight="SemiBold" IconSize="13"/>
+                                        <TextBlock x:Name="MonitorRomStatusText" Grid.Column="1" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <TextBox x:Name="RomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"
+                                                 PlaceholderText="未指定（自動検出: rom / romsample）"/>
+                                        <Button x:Name="BrowseRomButton" Grid.Column="1" Margin="8,0,0,0" Click="OnBrowseRomClick">
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="参照..." IconSize="13"/>
+                                        </Button>
+                                        <Button x:Name="ClearRomButton" Grid.Column="2" Margin="6,0,0,0" Click="OnClearRomClick"
+                                                ToolTip.Tip="モニタ ROM の個別指定を解除して自動検出に戻します">
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="解除" IconSize="13"/>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4" Margin="0,2,0,0">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <local:IconText Grid.Column="0" IconData="{x:Static local:MenuIcons.Screen}"
+                                                        Text="フォント ROM フォルダ (FONT.ROM)" FontSize="12" FontWeight="SemiBold" IconSize="13"/>
+                                        <TextBlock x:Name="FontRomStatusText" Grid.Column="1" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                        <TextBox x:Name="FontRomPathTextBox" Grid.Column="0" IsReadOnly="True" VerticalAlignment="Center"
+                                                 PlaceholderText="未指定（モニタ ROM フォルダ / 自動検出を使用）"/>
+                                        <Button x:Name="BrowseFontRomButton" Grid.Column="1" Margin="8,0,0,0" Click="OnBrowseFontRomClick">
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Folder}" Text="参照..." IconSize="13"/>
+                                        </Button>
+                                        <Button x:Name="ClearFontRomButton" Grid.Column="2" Margin="6,0,0,0" Click="OnClearFontRomClick"
+                                                ToolTip.Tip="フォント ROM の個別指定を解除してモニタ ROM と同じフォルダ等を使用します">
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="解除" IconSize="13"/>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 

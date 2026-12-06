@@ -367,9 +367,9 @@ public partial class MainWindow
 
     // --- Machine menu extras ------------------------------------------------
 
-    private async void OnSelectRomFolderClick(object? sender, RoutedEventArgs args)
+    private async void OnSelectMonitorRomFolderClick(object? sender, RoutedEventArgs args)
     {
-        var romDirectory = await PickRomFolder();
+        var romDirectory = await PickFolderAsync("モニタ ROM フォルダを選択 (IPL.ROM / EXT.ROM)");
         if (romDirectory is null)
         {
             return;
@@ -377,11 +377,22 @@ public partial class MainWindow
 
         settings.RomDirectory = romDirectory;
         settings.Save();
-        StartWithRoms(romDirectory);
-        if (settingsWindow is { IsVisible: true })
+        StartWithCurrentRoms();
+        RefreshSettingsWindowIfOpen();
+    }
+
+    private async void OnSelectFontRomFolderClick(object? sender, RoutedEventArgs args)
+    {
+        var fontDirectory = await PickFolderAsync("フォント ROM フォルダを選択 (FONT.ROM)");
+        if (fontDirectory is null)
         {
-            settingsWindow.LoadFromSettings();
+            return;
         }
+
+        settings.FontRomDirectory = fontDirectory;
+        settings.Save();
+        StartWithCurrentRoms();
+        RefreshSettingsWindowIfOpen();
     }
 
     // --- Hardware menu (MZ expansion boards) --------------------------------

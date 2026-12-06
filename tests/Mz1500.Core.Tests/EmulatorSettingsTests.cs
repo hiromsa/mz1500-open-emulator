@@ -17,6 +17,8 @@ public class EmulatorSettingsTests
         try
         {
             var settings = new EmulatorSettings(tempFile);
+            Assert.Null(settings.RomDirectory);
+            Assert.Null(settings.FontRomDirectory);
             Assert.Equal("Dark", settings.ThemeVariant);
             Assert.True(settings.OpmEnabled);
             Assert.True(settings.OpmClockReference);
@@ -67,6 +69,7 @@ public class EmulatorSettingsTests
             var original = new EmulatorSettings(tempFile)
             {
                 RomDirectory = @"C:\FakeRomPath",
+                FontRomDirectory = @"C:\FakeFontRomPath",
                 ThemeVariant = "Light",
                 OpmEnabled = false,
                 OpmClockReference = false,
@@ -131,6 +134,7 @@ public class EmulatorSettingsTests
             loaded.Load();
 
             Assert.Equal(@"C:\FakeRomPath", loaded.RomDirectory);
+            Assert.Equal(@"C:\FakeFontRomPath", loaded.FontRomDirectory);
             Assert.Equal("Light", loaded.ThemeVariant);
             Assert.False(loaded.OpmEnabled);
             Assert.False(loaded.OpmClockReference);

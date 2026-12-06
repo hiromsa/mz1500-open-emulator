@@ -51,12 +51,22 @@
                     </MenuItem.Header>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Click="OnSelectRomFolderClick">
+                <MenuItem Click="OnSelectMonitorRomFolderClick"
+                          ToolTip.Tip="IPL.ROM / EXT.ROM が入ったモニタ ROM フォルダを選択します">
                     <MenuItem.Icon>
-                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Folder}" Category="Emulator"/>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Machine}" Category="Emulator"/>
                     </MenuItem.Icon>
                     <MenuItem.Header>
-                        <local:MenuHeaderLabel Text="ROM フォルダを選択..." Category="Emulator"/>
+                        <local:MenuHeaderLabel Text="モニタ ROM フォルダを選択..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnSelectFontRomFolderClick"
+                          ToolTip.Tip="FONT.ROM が入ったフォント ROM フォルダを選択します">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="フォント ROM フォルダを選択..." Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
                 <MenuItem InputGesture="Ctrl+," Click="OnSettingsClick">

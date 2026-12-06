@@ -1,4 +1,4 @@
-﻿using Mz1500.Core.Machine;
+using Mz1500.Core.Machine;
 using Mz1500.Core.Sound;
 using Mz1500.Core.Video;
 
@@ -14,6 +14,7 @@ public static class Program
     {
         var frames = 60;
         var romDirectory = "romsample";
+        string? fontRomDirectory = null;
         var ppmPath = (string?)null;
         var wavPath = (string?)null;
         var qdPath = (string?)null;
@@ -41,6 +42,9 @@ public static class Program
                     break;
                 case "--roms":
                     romDirectory = args[++i];
+                    break;
+                case "--font-roms":
+                    fontRomDirectory = args[++i];
                     break;
                 case "--ppm":
                     ppmPath = args[++i];
@@ -126,6 +130,10 @@ public static class Program
                     {
                         romDirectory = args[i]["--roms=".Length..];
                     }
+                    else if (args[i].StartsWith("--font-roms="))
+                    {
+                        fontRomDirectory = args[i]["--font-roms=".Length..];
+                    }
                     else if (args[i].StartsWith("--ppm="))
                     {
                         ppmPath = args[i]["--ppm=".Length..];
@@ -161,7 +169,7 @@ public static class Program
                     else
                     {
                         Console.Error.WriteLine($"Unknown argument: {args[i]}");
-                        Console.Error.WriteLine("Usage: mz1500 [--frames N] [--roms DIR] [--ppm FILE] [--wav FILE] [--qd FILE] [--qd-swap FILE@frame] [--tape FILE] [--key KEY[@frame]]... [--soundtest] [--no-opm] [--opm-clock HZ] [--reverb] [--wavetable [square|saw|pulse|stack]] [--no-text] [--raw]");
+                        Console.Error.WriteLine("Usage: mz1500 [--frames N] [--roms DIR] [--font-roms DIR] [--ppm FILE] [--wav FILE] [--qd FILE] [--qd-swap FILE@frame] [--tape FILE] [--key KEY[@frame]]... [--soundtest] [--no-opm] [--opm-clock HZ] [--reverb] [--wavetable [square|saw|pulse|stack]] [--no-text] [--raw]");
                         return 1;
                     }
 
@@ -252,7 +260,7 @@ public static class Program
             machine.DcsgWavetableEnabled = true;
         }
 
-        machine.LoadRoms(romDirectory);
+        machine.LoadRoms(romDirectory, fontRomDirectory);
         if (qdPath is not null)
         {
             machine.QuickDisk.OpenDisk(qdPath);

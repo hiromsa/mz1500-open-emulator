@@ -354,21 +354,40 @@ public sealed class Mz1500Machine
 
     /// <summary>
     /// Loads the ROM images (IPL.ROM, FONT.ROM, EXT.ROM) from the given directory.
-    /// Missing files are skipped; the corresponding ROM area keeps its reset fill value.
+    /// Missing files reset the corresponding ROM area to its empty fill pattern.
     /// </summary>
-    public void LoadRoms(string romDirectory)
+    public void LoadRoms(string romDirectory) => LoadRoms(romDirectory, romDirectory);
+
+    /// <summary>
+    /// Loads the monitor ROMs (IPL.ROM, EXT.ROM) from <paramref name="monitorRomDirectory"/>
+    /// and the character generator ROM (FONT.ROM) from <paramref name="fontRomDirectory"/>.
+    /// When <paramref name="fontRomDirectory"/> is null or whitespace, <paramref name="monitorRomDirectory"/> is used.
+    /// Missing files reset the corresponding ROM area to its empty fill pattern.
+    /// </summary>
+    public void LoadRoms(string? monitorRomDirectory, string? fontRomDirectory)
     {
-        LoadRomFile(Path.Combine(romDirectory, "IPL.ROM"), Memory.LoadIplRom);
-        LoadRomFile(Path.Combine(romDirectory, "FONT.ROM"), Memory.LoadFontRom);
-        LoadRomFile(Path.Combine(romDirectory, "EXT.ROM"), Memory.LoadExtRom);
+        LoadRomImage(monitorRomDirectory, "IPL.ROM", Memory.LoadIplRom);
+        LoadRomImage(monitorRomDirectory, "EXT.ROM", Memory.LoadExtRom);
+
+        var resolvedFontDirectory = string.IsNullOrWhiteSpace(fontRomDirectory)
+            ? monitorRomDirectory
+            : fontRomDirectory;
+        LoadRomImage(resolvedFontDirectory, "FONT.ROM", Memory.LoadFontRom);
     }
 
-    private static void LoadRomFile(string path, Action<byte[]> loader)
+    private static void LoadRomImage(string? directory, string fileName, Action<byte[]> loader)
     {
-        if (File.Exists(path))
+        if (!string.IsNullOrWhiteSpace(directory))
         {
-            loader(File.ReadAllBytes(path));
+            var path = Path.Combine(directory, fileName);
+            if (File.Exists(path))
+            {
+                loader(File.ReadAllBytes(path));
+                return;
+            }
         }
+
+        loader([]);
     }
 
     /// <summary>Resets the whole machine to its power-on state.</summary>

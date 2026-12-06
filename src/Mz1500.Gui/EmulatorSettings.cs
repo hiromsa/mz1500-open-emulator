@@ -30,8 +30,11 @@ public sealed class EmulatorSettings
 
     private readonly string filePath;
 
-    /// <summary>Directory holding IPL.ROM / FONT.ROM / EXT.ROM.</summary>
+    /// <summary>Directory holding monitor ROMs (IPL.ROM / EXT.ROM), and fallback for FONT.ROM.</summary>
     public string? RomDirectory { get; set; }
+
+    /// <summary>Optional separate directory holding FONT.ROM.</summary>
+    public string? FontRomDirectory { get; set; }
 
     /// <summary>Managed folder where imported Quick Disk and Tape files are copied/extracted.</summary>
     public string? LibraryDirectory { get; set; }
@@ -284,6 +287,7 @@ public sealed class EmulatorSettings
     public void Load()
     {
         RomDirectory = null;
+        FontRomDirectory = null;
         LibraryDirectory = null;
         try
         {
@@ -295,7 +299,8 @@ public sealed class EmulatorSettings
             var stored = JsonSerializer.Deserialize<EmulatorSettings>(File.ReadAllText(filePath), serializerOptions);
             if (stored is not null)
             {
-                RomDirectory = stored.RomDirectory;
+                RomDirectory = string.IsNullOrWhiteSpace(stored.RomDirectory) ? null : stored.RomDirectory;
+                FontRomDirectory = string.IsNullOrWhiteSpace(stored.FontRomDirectory) ? null : stored.FontRomDirectory;
                 LibraryDirectory = stored.LibraryDirectory;
                 ThemeVariant = stored.ThemeVariant is "Dark" or "Light" or "Default" ? stored.ThemeVariant : "Dark";
                 OpmEnabled = stored.OpmEnabled;
@@ -377,6 +382,7 @@ public sealed class EmulatorSettings
         {
             // a broken settings file must not keep the emulator from starting
             RomDirectory = null;
+            FontRomDirectory = null;
         }
     }
 

@@ -709,14 +709,10 @@ public partial class SoftwareKeyboardWindow : Window
         return false;
     }
 
-    private void TryUpgradeGlyphsFromFontRom()
+    /// <summary>Rebuilds keycap graphic glyphs from the currently loaded FONT.ROM.</summary>
+    public void RefreshFontRom()
     {
-        if (fontRomApplied || !HasLoadedFontRom())
-        {
-            return;
-        }
-
-        fontRomApplied = true;
+        fontRomApplied = HasLoadedFontRom();
         foreach (var visual in keyVisuals)
         {
             if (visual.GraphicPath is not null && visual.Spec.GraphicFontCode is { } code)
@@ -724,6 +720,16 @@ public partial class SoftwareKeyboardWindow : Window
                 visual.GraphicPath.Data = Mz1500GraphicGlyphs.BuildGeometry(machine.Memory.FontRom, code);
             }
         }
+    }
+
+    private void TryUpgradeGlyphsFromFontRom()
+    {
+        if (fontRomApplied || !HasLoadedFontRom())
+        {
+            return;
+        }
+
+        RefreshFontRom();
     }
 
     private void OnKeyCapPointerPressed(KeyCapVisual visual, PointerPressedEventArgs args)

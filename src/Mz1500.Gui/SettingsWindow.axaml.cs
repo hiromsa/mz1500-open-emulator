@@ -98,6 +98,8 @@ public partial class SettingsWindow : Window
 
         // System
         RomPathTextBox.Text = settings.RomDirectory ?? string.Empty;
+        FontRomPathTextBox.Text = settings.FontRomDirectory ?? string.Empty;
+        UpdateRomStatusDisplays();
         OpmEnabledCheckBox.IsChecked = settings.OpmEnabled;
         OpmClockReferenceRadio.IsChecked = settings.OpmClockReference;
         OpmClockStandardRadio.IsChecked = !settings.OpmClockReference;
@@ -298,30 +300,88 @@ public partial class SettingsWindow : Window
 
     private async void OnBrowseRomClick(object? sender, RoutedEventArgs args)
     {
+        var romDirectory = await PickFolderAsync("モニタ ROM フォルダを選択 (IPL.ROM / EXT.ROM)");
+        if (romDirectory is not null)
+        {
+            await ApplyRomSettingAsync(romDirectory, v => settings.RomDirectory = v, RomPathTextBox);
+        }
+    }
+
+    private async void OnClearRomClick(object? sender, RoutedEventArgs args) =>
+        await ApplyRomSettingAsync(null, v => settings.RomDirectory = v, RomPathTextBox);
+
+    private async void OnBrowseFontRomClick(object? sender, RoutedEventArgs args)
+    {
+        var fontDirectory = await PickFolderAsync("フォント ROM フォルダを選択 (FONT.ROM)");
+        if (fontDirectory is not null)
+        {
+            await ApplyRomSettingAsync(fontDirectory, v => settings.FontRomDirectory = v, FontRomPathTextBox);
+        }
+    }
+
+    private async void OnClearFontRomClick(object? sender, RoutedEventArgs args) =>
+        await ApplyRomSettingAsync(null, v => settings.FontRomDirectory = v, FontRomPathTextBox);
+
+    private async Task<string?> PickFolderAsync(string title)
+    {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "IPL.ROM / FONT.ROM / EXT.ROM が入ったフォルダを選択",
+            Title = title,
             AllowMultiple = false,
         });
 
         if (folders.Count == 0)
         {
-            return;
+            return null;
         }
 
-        var romDirectory = folders[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(romDirectory))
-        {
-            return;
-        }
+        var path = folders[0].TryGetLocalPath();
+        return string.IsNullOrWhiteSpace(path) ? null : path;
+    }
 
-        settings.RomDirectory = romDirectory;
+    private async Task ApplyRomSettingAsync(string? directory, Action<string?> setter, TextBox pathTextBox)
+    {
+        setter(directory);
         settings.Save();
-        RomPathTextBox.Text = romDirectory;
+        pathTextBox.Text = directory ?? string.Empty;
+        UpdateRomStatusDisplays();
 
         if (onRomDirectoryChanged is not null)
         {
             await onRomDirectoryChanged();
+        }
+    }
+
+    private void UpdateRomStatusDisplays()
+    {
+        ClearRomButton.IsEnabled = !string.IsNullOrWhiteSpace(settings.RomDirectory);
+        ClearFontRomButton.IsEnabled = !string.IsNullOrWhiteSpace(settings.FontRomDirectory);
+
+        var effectiveMonitor = RomLocator.FindMonitor(settings.RomDirectory);
+        if (effectiveMonitor is null)
+        {
+            MonitorRomStatusText.Text = "IPL.ROM / EXT.ROM 未検出";
+        }
+        else
+        {
+            var iplStatus = RomLocator.HasBootRom(effectiveMonitor) ? "IPL.ROM OK" : "IPL.ROM 未検出";
+            var extStatus = RomLocator.HasExtRom(effectiveMonitor) ? "EXT.ROM OK" : "EXT.ROM 未検出";
+            MonitorRomStatusText.Text = string.IsNullOrWhiteSpace(settings.RomDirectory)
+                ? $"{iplStatus} / {extStatus}（自動検出）"
+                : $"{iplStatus} / {extStatus}";
+        }
+
+        var effectiveFont = RomLocator.FindFont(settings.FontRomDirectory, effectiveMonitor);
+        if (effectiveFont is null)
+        {
+            FontRomStatusText.Text = "FONT.ROM 未検出";
+        }
+        else
+        {
+            var fontStatus = RomLocator.HasFontRom(effectiveFont) ? "FONT.ROM OK" : "FONT.ROM 未検出";
+            FontRomStatusText.Text = string.IsNullOrWhiteSpace(settings.FontRomDirectory)
+                ? $"{fontStatus}（自動: {RomLocator.GetFolderDisplayName(effectiveFont)}）"
+                : fontStatus;
         }
     }
 

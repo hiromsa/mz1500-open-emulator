@@ -165,23 +165,24 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object? sender, RoutedEventArgs args)
     {
-        var romDirectory = RomLocator.Find(settings.RomDirectory);
-        if (romDirectory is null)
+        var monitorDirectory = RomLocator.FindMonitor(settings.RomDirectory);
+        if (monitorDirectory is null)
         {
-            // released build without ROM images yet: let the user pick the folder
-            StatusText.Text = "Select the folder containing IPL.ROM / FONT.ROM / EXT.ROM ...";
-            romDirectory = await PickRomFolder();
-            if (romDirectory is null)
+            // released build without ROM images yet: let the user pick the monitor ROM folder
+            StatusText.Text = "Select the monitor ROM folder containing IPL.ROM / EXT.ROM ...";
+            monitorDirectory = await PickFolderAsync("モニタ ROM フォルダを選択 (IPL.ROM / EXT.ROM)");
+            if (monitorDirectory is null)
             {
-                StatusText.Text = "ROM images not set: use File > Select ROM Folder...";
+                StatusText.Text = "ROM images not set: use PC > モニタ ROM フォルダを選択...";
                 return;
             }
 
-            settings.RomDirectory = romDirectory;
+            settings.RomDirectory = monitorDirectory;
             settings.Save();
         }
 
-        StartWithRoms(romDirectory);
+        var fontDirectory = RomLocator.FindFont(settings.FontRomDirectory, monitorDirectory);
+        StartWithRoms(monitorDirectory, fontDirectory);
 
         // a media image passed on the command line is inserted and booted at once
         if (initialMediaPath is not null)
@@ -192,37 +193,72 @@ public partial class MainWindow : Window
         await Task.Yield();
     }
 
-    /// <summary>Loads the ROM images and starts the emulation (also used when
-    /// the ROM folder is reselected from the File menu).</summary>
-    private void StartWithRoms(string romDirectory)
+    /// <summary>Resolves the active monitor and font ROM folders from settings and starts the emulation.</summary>
+    private void StartWithCurrentRoms()
     {
-        var folderName = Path.GetFileName(
-            romDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var monitorDirectory = RomLocator.FindMonitor(settings.RomDirectory);
+        var fontDirectory = RomLocator.FindFont(settings.FontRomDirectory, monitorDirectory);
+        if (monitorDirectory is null && fontDirectory is null)
+        {
+            return;
+        }
+
+        StartWithRoms(monitorDirectory, fontDirectory);
+    }
+
+    /// <summary>Loads the monitor and font ROM images and starts the emulation (also used when
+    /// a ROM folder is reselected from the PC menu or Settings window).</summary>
+    private void StartWithRoms(string? monitorRomDirectory, string? fontRomDirectory)
+    {
         audio?.Stop();
         runner.Invoke(() =>
         {
-            machine.LoadRoms(romDirectory);
+            machine.LoadRoms(monitorRomDirectory, fontRomDirectory);
             machine.Reset();
             runner.ResetAudioLead();
             runner.Rewind.ResetToCurrent(machine);
         });
+        softwareKeyboardWindow?.RefreshFontRom();
         if (!runner.Paused)
         {
             audio?.Start();
         }
 
         runner.Start();
-        StatusText.Text = RomLocator.HasBootRom(romDirectory)
-            ? $"Started (ROMs: {folderName})"
-            : "Started without IPL.ROM: the machine cannot boot from this folder.";
+        StatusText.Text = FormatRomStatusText(monitorRomDirectory, fontRomDirectory);
     }
 
-    /// <summary>Asks the user for the folder holding the ROM images.</summary>
-    private async Task<string?> PickRomFolder()
+    private static string FormatRomStatusText(string? monitorDirectory, string? fontDirectory)
+    {
+        var hasIpl = !string.IsNullOrWhiteSpace(monitorDirectory) && RomLocator.HasBootRom(monitorDirectory);
+        if (!hasIpl)
+        {
+            return "Started without IPL.ROM: the machine cannot boot from this folder.";
+        }
+
+        var effectiveFontDir = !string.IsNullOrWhiteSpace(fontDirectory) ? fontDirectory : monitorDirectory;
+        var hasFont = !string.IsNullOrWhiteSpace(effectiveFontDir) && RomLocator.HasFontRom(effectiveFontDir);
+        var monitorName = RomLocator.GetFolderDisplayName(monitorDirectory);
+        var fontName = RomLocator.GetFolderDisplayName(effectiveFontDir);
+
+        if (string.Equals(monitorDirectory, effectiveFontDir, StringComparison.OrdinalIgnoreCase))
+        {
+            return hasFont
+                ? $"Started (ROMs: {monitorName})"
+                : $"Started (Monitor: {monitorName}, FONT.ROM missing)";
+        }
+
+        return hasFont
+            ? $"Started (Monitor: {monitorName}, Font: {fontName})"
+            : $"Started (Monitor: {monitorName}, FONT.ROM missing in {fontName})";
+    }
+
+    /// <summary>Asks the user to pick a folder with the given dialog title.</summary>
+    private async Task<string?> PickFolderAsync(string title)
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Select the folder containing IPL.ROM / FONT.ROM / EXT.ROM",
+            Title = title,
             AllowMultiple = false,
         });
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -1481,11 +1517,7 @@ public partial class MainWindow : Window
             machine,
             () =>
             {
-                if (!string.IsNullOrEmpty(settings.RomDirectory))
-                {
-                    StartWithRoms(settings.RomDirectory);
-                }
-
+                StartWithCurrentRoms();
                 return Task.CompletedTask;
             },
             gamepadEngine,
