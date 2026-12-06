@@ -37,8 +37,10 @@ public partial class MainWindow : Window
     private readonly HostKeyboardSession hostKeyboard = new();
     private string? activeLibraryQdKey;
     private string? activeLibraryTapeKey;
+    private string? activeLibraryQdGroupId;
 
-    // dynamic recent file items of the QD menu (tracked for removal on rebuild)
+    // dynamic group items and recent file items of the QD menu (tracked for removal on rebuild)
+    private readonly List<Control> qdGroupMenuItems = [];
     private readonly List<Control> qdHistoryMenuItems = [];
     private static readonly string[] FloppyExtensions =
     [
@@ -132,8 +134,9 @@ public partial class MainWindow : Window
         fdHistories[0].Load();
         fdHistories[1].Load();
         mediaLibrary.Load(settings.LibraryDirectory);
+        mediaLibrary.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshQdDynamicMenus);
         ApplyStoredVolumes();
-        RebuildQdHistoryMenu();
+        RefreshQdDynamicMenus();
         RefreshFloppyMenus(0);
         RefreshFloppyMenus(1);
 
@@ -1194,7 +1197,7 @@ public partial class MainWindow : Window
         runner.Invoke(machine.QuickDisk.CloseDisk);
         activeLibraryQdKey = null;
         mediaLibraryWindow?.RefreshActiveHighlights();
-        RebuildQdHistoryMenu();
+        RefreshQdDynamicMenus();
         RefreshQdMenuState();
         StatusText.Text = "Quick disk ejected";
     }
@@ -1262,9 +1265,19 @@ public partial class MainWindow : Window
         });
         qdHistory.Add(path);
         qdHistory.Save();
-        activeLibraryQdKey = path;
+        var matchedGroupItem = FindMatchingActiveGroupItem(path);
+        if (matchedGroupItem is not null)
+        {
+            activeLibraryQdKey = matchedGroupItem.SessionKey;
+        }
+        else
+        {
+            activeLibraryQdKey = path;
+            activeLibraryQdGroupId = null;
+        }
+
         mediaLibraryWindow?.RefreshActiveHighlights();
-        RebuildQdHistoryMenu();
+        RefreshQdDynamicMenus();
         RefreshQdMenuState();
         sessionTracker.OnMediaInserted(path);
         RefreshStateMenus();
@@ -1621,7 +1634,6 @@ public partial class MainWindow : Window
                 {
                     qdHistory.Add(item.FilePath);
                     qdHistory.Save();
-                    RebuildQdHistoryMenu();
                 }
 
                 RefreshQdMenuState();
@@ -1649,8 +1661,13 @@ public partial class MainWindow : Window
                 StatusText.Text = $"Tape inserted: {group.Title} [{item.DisplayLabel}]";
             }
 
+            activeLibraryQdGroupId = group.Items.Count > 1 ? group.Id : null;
+            var libraryWindowToClose = mediaLibraryWindow;
+            mediaLibraryWindow = null;
+            libraryWindowToClose?.Close();
+
+            RefreshQdDynamicMenus();
             mediaLibrary.RecordPlayed(group.Id, item.Id);
-            mediaLibraryWindow?.RefreshActiveHighlights();
         }
         catch (Exception ex)
         {
@@ -1760,6 +1777,94 @@ public partial class MainWindow : Window
         sessionTracker.OnMediaBooted(path);
         RefreshStateMenus();
         StatusText.Text = $"Quick disk inserted: {Path.GetFileName(path)} (auto boot)";
+    }
+
+    private void RefreshQdDynamicMenus()
+    {
+        RebuildQdGroupMenu();
+        RebuildQdHistoryMenu();
+    }
+
+    private MediaLibraryItem? FindMatchingActiveGroupItem(string path)
+    {
+        if (string.IsNullOrEmpty(activeLibraryQdGroupId))
+        {
+            return null;
+        }
+
+        var group = mediaLibrary.FindGroup(activeLibraryQdGroupId);
+        return group?.Items.FirstOrDefault(item =>
+            !item.IsFromArchive &&
+            string.Equals(item.FilePath, path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static LibraryInsertTarget ResolveQdMenuTarget(MediaLibraryItem item) =>
+        item.PreferredTarget == LibraryInsertTarget.Auto
+            ? LibraryInsertTarget.QuickDisk
+            : item.PreferredTarget;
+
+    private void RebuildQdGroupMenu()
+    {
+        foreach (var item in qdGroupMenuItems)
+        {
+            QdMenu.Items.Remove(item);
+        }
+        qdGroupMenuItems.Clear();
+
+        if (string.IsNullOrEmpty(activeLibraryQdGroupId))
+        {
+            return;
+        }
+
+        var group = mediaLibrary.FindGroup(activeLibraryQdGroupId);
+        if (group is null || group.Items.Count <= 1)
+        {
+            activeLibraryQdGroupId = null;
+            return;
+        }
+
+        AddQdGroupItem(new Separator());
+        AddQdGroupItem(new MenuItem
+        {
+            Header = $"グループ: {EscapeMenuHeader(group.Title)}",
+            IsEnabled = false,
+        });
+
+        for (var i = 0; i < group.Items.Count; i++)
+        {
+            var groupItem = group.Items[i];
+            var target = ResolveQdMenuTarget(groupItem);
+            var isTapeTarget = groupItem.Kind == LibraryMediaKind.Tape ||
+                (groupItem.Kind == LibraryMediaKind.MztDual && target == LibraryInsertTarget.Tape);
+            var targetSuffix = isTapeTarget ? " [Tape]" : string.Empty;
+            var isAvailable = !groupItem.IsMissingCached;
+            var activeKey = isTapeTarget ? activeLibraryTapeKey : activeLibraryQdKey;
+
+            var menuItem = new MenuItem
+            {
+                Header = $"{i + 1}. {EscapeMenuHeader(groupItem.DisplayLabel)}{targetSuffix}",
+                IsEnabled = isAvailable,
+                ToggleType = MenuItemToggleType.Radio,
+                StaysOpenOnClick = false,
+                IsChecked = isAvailable &&
+                    string.Equals(groupItem.SessionKey, activeKey, StringComparison.OrdinalIgnoreCase),
+            };
+            ToolTip.SetTip(menuItem, $"{group.Title} [{groupItem.DisplayLabel}] ({groupItem.FileName})");
+            var selectedGroup = group;
+            var selectedItem = groupItem;
+            menuItem.Click += (_, _) =>
+            {
+                InsertFromLibrary(selectedGroup, selectedItem, target);
+                CloseTopMenus();
+            };
+            AddQdGroupItem(menuItem);
+        }
+    }
+
+    private void AddQdGroupItem(Control item)
+    {
+        QdMenu.Items.Add(item);
+        qdGroupMenuItems.Add(item);
     }
 
     /// <summary>
