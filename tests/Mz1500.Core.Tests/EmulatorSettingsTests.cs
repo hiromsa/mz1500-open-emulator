@@ -40,6 +40,7 @@ public class EmulatorSettingsTests
             Assert.Equal(60, settings.RewindMaxSeconds);
             Assert.True(settings.RewindAutoResumeOnRelease);
             Assert.Equal(100, settings.SoftwareKeyboardOpacityPercent);
+            Assert.Empty(settings.SpecialKeyOverrides);
             Assert.True(settings.GamepadEnabled);
             Assert.Equal(WindowsGamepadReader.AutoDeviceId, settings.GamepadDeviceId);
             Assert.Equal(30, settings.GamepadDeadzonePercent);
@@ -109,6 +110,10 @@ public class EmulatorSettingsTests
                 RewindAutoResumeOnRelease = false,
                 SettingsSelectedTab = 5,
                 SoftwareKeyboardOpacityPercent = 65,
+                SpecialKeyOverrides = new Dictionary<int, HostKeyBinding>
+                {
+                    [0x21] = new() { KeyName = "Home", PhysicalKeyName = "Home" },
+                },
                 ActiveGamepadProfileName = "custom-profile",
                 GamepadProfiles =
                 [
@@ -169,6 +174,9 @@ public class EmulatorSettingsTests
             Assert.False(loaded.RewindAutoResumeOnRelease);
             Assert.Equal(5, loaded.SettingsSelectedTab);
             Assert.Equal(65, loaded.SoftwareKeyboardOpacityPercent);
+            Assert.True(loaded.SpecialKeyOverrides.TryGetValue(0x21, out var customGraph));
+            Assert.Equal("Home", customGraph.KeyName);
+            Assert.Equal("Home", customGraph.PhysicalKeyName);
             Assert.Equal("custom-profile", loaded.ActiveGamepadProfileName);
             Assert.Contains(loaded.GamepadProfiles, p => p.Name == "custom-profile");
         }
@@ -219,6 +227,17 @@ public class EmulatorSettingsTests
             var tooHigh = new EmulatorSettings(tempFile);
             tooHigh.Load();
             Assert.Equal(100, tooHigh.SoftwareKeyboardOpacityPercent);
+
+            File.WriteAllText(tempFile, """{ "SpecialKeyOverrides": { "33": { "KeyName": "NotAKey", "PhysicalKeyName": "None" } } }""");
+            var invalidOverride = new EmulatorSettings(tempFile);
+            invalidOverride.Load();
+            Assert.Empty(invalidOverride.SpecialKeyOverrides);
+
+            Assert.Equal("MZ-1500 Open Emulator", AppVersion.ProductName);
+            Assert.StartsWith("0.2.0-beta", AppVersion.Current, StringComparison.Ordinal);
+            Assert.DoesNotContain("+", AppVersion.Current, StringComparison.Ordinal);
+            Assert.Equal($"MZ-1500 Open Emulator v{AppVersion.Current}", AppVersion.WindowTitle());
+            Assert.Equal($"MZ-1500 Open Emulator v{AppVersion.Current} [PAUSED]", AppVersion.WindowTitle(paused: true));
         }
         finally
         {

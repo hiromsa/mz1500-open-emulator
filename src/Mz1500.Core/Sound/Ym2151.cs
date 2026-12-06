@@ -30,6 +30,7 @@ public sealed partial class Ym2151 : ISoundChip
     private readonly long busyTStates;
     private readonly bool[] registerWritten = new bool[0x100];
     private readonly byte[] registerData = new byte[0x100];
+    private readonly byte[] keyOnMasks = new byte[8];
     private byte address;
     private Func<long>? clockProvider;
     private int chipClockHz = ReferenceClockHz;
@@ -48,6 +49,9 @@ public sealed partial class Ym2151 : ISoundChip
 
     /// <summary>Raised on every rising/falling edge of the chip IRQ output.</summary>
     public event Action<bool>? IrqChanged;
+
+    /// <summary>Optional debug event raised when a YM2151 register is written (register, value).</summary>
+    public event Action<byte, byte>? RegisterWritten;
 
     /// <summary>Whether the board is installed (ports respond, chip is mixed).</summary>
     public bool Enabled { get; set; } = true;

@@ -1,4 +1,4 @@
-﻿# 画面エフェクト (ScreenFilterMode / ColorProfileMode) 設計
+# 画面エフェクト (ScreenFilterMode / ColorProfileMode) 設計
 
 画面表示の見た目を変える「**画面スタイル (ScreenFilterMode)**」と
 「**色調 (ColorProfileMode)**」の 2 軸を独立して切り替える機能。
@@ -53,7 +53,7 @@ RawDigital は従来のデジタル RGB (`TextScreen.RgbColors` と同一)。
 | `Mz1500.Gui\ScreenControl.cs` | `FilterMode` プロパティ、パイプライン分岐 (None / SmoothPixel / CrtRoyale)、`CrtRoyaleUnavailable` |
 | `Mz1500.Gui\CrtScreenRenderer.cs` | CRT Royale の実体: SKBitmap フレーム + ブラー用 SKSurface + SkSL シェーダー管理 |
 | `Mz1500.Gui\CrtScreenDrawOperation.cs` | `ICustomDrawOperation` 実装。`ISkiaSharpApiLeaseFeature` から SkCanvas を取得し renderer.Draw を呼ぶ |
-| `Mz1500.Gui\MainWindow.axaml(.cs)` | View メニュー (Screen Style 3 択 / Color Profile 2 択の Radio)、切替ハンドラ、設定反映 |
+| `Mz1500.Gui\MainWindow.axaml(.cs)` | Screen メニュー (Screen Style 3 択 / Color Profile 2 択の Radio)、切替ハンドラ、設定反映 |
 | `Mz1500.Gui\EmulatorSettings.cs` | `ScreenFilter` / `ColorProfile` を文字列 (enum 名) で settings.json に永続化 |
 | `tests\Mz1500.Core.Tests\ScreenColorPaletteTests.cs` | パレット表の一致検証 |
 | `tests\Mz1500.Core.Tests\Scale2xFilterTests.cs` | EPX 特性 (単色不変 / 直線不変 / 単独ドット / 斜め角丸 / 対側角不変) |
@@ -149,20 +149,20 @@ DrawRect の矩形ローカル座標ではない。`uv = (fragCoord - rectOffset
 *   設定は `settings.json` に `"ScreenFilter": "None"` / `"ColorProfile": "RawDigital"`
     の形 (JsonStringEnumConverter) で保存され、起動時に復元する。
     未知の enum 値は既定値 (None / RawDigital) に戻す。
-*   Aspect (1:1 / CRT 4:3 / Free)・Snap to Integer Scale・Dot by Dot 100/200/300% は
+*   Aspect (1:1 / CRT 4:3 / Free)・Snap to Integer Scale・100%〜800% (Ctrl+1〜Ctrl+8) は
     全モードでそのまま併用可 (CrtRoyale は「デバイスピクセル矩形へのシェーダー描画」
     なので 4:3 や整数スナップの矩形にそのまま追従する)。
 
-## UI (View メニュー)
+## UI (Screen メニュー)
 ```
-View
-├─ Dot by Dot 100% / 200% / 300%
-├─ Fullscreen
-├─ Aspect: Square Pixels / CRT 4:3 / Free Stretch (Radio)
-├─ Snap to Integer Scale (CheckBox)
-├─ Screen Style: None (Dot by Dot) / Smooth Pixel (rounded corners) /
-│                CRT Royale (scanline + glow)   (Radio)
-└─ Color Profile: Raw Digital RGB / CRT Phosphor (soft analog)  (Radio)
+Screen
+├─ 等倍 100%〜8倍 800% (Ctrl+1〜Ctrl+8)
+├─ フルスクリーン (Fullscreen)
+├─ アスペクト比 (Aspect Ratio): 正方形ピクセル (1:1) / CRT 4:3 / 自由伸縮 (Free) (Radio)
+├─ 整数倍スケールにスナップ (CheckBox)
+├─ 画面スタイル (Style): なし (ドットバイドット) / スムースピクセル (角丸) /
+│                        CRT Royale (走査線 + 滲み)   (Radio)
+└─ カラープロファイル (Color): デジタル RGB (標準) / CRT 蛍光体 (ソフト発色)  (Radio)
 ```
 (2026/11/08: ユーザー指示により Settings ダイアログへの追加は行わず
-View メニューの Radio 項目のみとした)
+Screen メニューの Radio 項目のみとした)

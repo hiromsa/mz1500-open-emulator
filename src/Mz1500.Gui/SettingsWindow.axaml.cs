@@ -139,6 +139,9 @@ public partial class SettingsWindow : Window
         TapeFastLoadCheckBox.IsChecked = settings.TapeFastLoad;
         MztDropToTapeCheckBox.IsChecked = settings.MztDropToTape;
 
+        // Input - Special Key overrides summary
+        UpdateKeyboardOverridesSummary();
+
         // Input - Gamepad to Keyboard
         settings.EnsureGamepadProfilesPopulated();
         GamepadEnabledCheckBox.IsChecked = settings.GamepadEnabled;
@@ -860,6 +863,26 @@ public partial class SettingsWindow : Window
             row.ShiftCheckBox.IsEnabled = rowEnabled && !isEmulatorAction;
             row.RapidFireCheckBox.IsEnabled = rowEnabled && !isEmulatorAction;
         }
+    }
+
+    private void UpdateKeyboardOverridesSummary()
+    {
+        var customCount = settings.SpecialKeyOverrides.Count;
+        KeyboardOverridesSummaryText.Text = customCount == 0
+            ? "GRAPH・カナ・英数・BREAK 等はすべて既定値です（文字・記号は印字通り自動入力）"
+            : $"カスタム割り当て中: {customCount} 個の特殊キー（文字・記号は印字通り自動入力）";
+    }
+
+    private void OnOpenKeyboardMappingClick(object? sender, RoutedEventArgs args)
+    {
+        if (Owner is MainWindow main)
+        {
+            main.OpenKeyboardMappingWindow(this);
+            return;
+        }
+
+        var window = new KeyboardMappingWindow(settings, UpdateKeyboardOverridesSummary);
+        window.Show(this);
     }
 
     private void OnGamepadGlobalOptionsChanged(object? sender, RoutedEventArgs args)

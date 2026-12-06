@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         RecentFileHistory.ForFloppyDrive(1),
     ];
     private readonly EmulatorSettings settings = new();
+    private readonly HostKeyboardSession hostKeyboard = new();
 
     // dynamic recent file items of the QD menu (tracked for removal on rebuild)
     private readonly List<Control> qdHistoryMenuItems = [];
@@ -73,6 +74,9 @@ public partial class MainWindow : Window
     private SettingsWindow? settingsWindow;
     private SoundMonitorWindow? soundMonitorWindow;
     private SoftwareKeyboardWindow? softwareKeyboardWindow;
+    private KeyboardMappingWindow? keyboardMappingWindow;
+    private DebuggerWindow? debuggerWindow;
+    private bool? lastDisplayedPaused;
 
     // game controller to keyboard mapper
     private readonly GamepadInputEngine gamepadEngine = new();
@@ -89,6 +93,7 @@ public partial class MainWindow : Window
     {
         this.initialMediaPath = initialMediaPath;
         InitializeComponent();
+        Title = AppVersion.WindowTitle();
 
         runner = new EmulatorRunner(machine)
         {
@@ -112,7 +117,11 @@ public partial class MainWindow : Window
         ApplyStoredHardwareSettings();
         ApplyGamepadSettings();
         Activated += (_, _) => isHostWindowActive = true;
-        Deactivated += (_, _) => isHostWindowActive = false;
+        Deactivated += (_, _) =>
+        {
+            isHostWindowActive = false;
+            runner.Post(() => hostKeyboard.ClearAll(machine.Keyboard));
+        };
         isHostWindowActive = IsActive;
         qdHistory.Load();
         fdHistories[0].Load();
@@ -250,9 +259,8 @@ public partial class MainWindow : Window
         {
             var preset = args.Key switch
             {
-                Key.D1 or Key.NumPad1 => 1,
-                Key.D2 or Key.NumPad2 => 2,
-                Key.D3 or Key.NumPad3 => 3,
+                >= Key.D1 and <= Key.D8 => (int)args.Key - (int)Key.D1 + 1,
+                >= Key.NumPad1 and <= Key.NumPad8 => (int)args.Key - (int)Key.NumPad1 + 1,
                 _ => 0,
             };
             if (preset > 0)
@@ -303,11 +311,22 @@ public partial class MainWindow : Window
                 args.Handled = true;
                 return;
             }
+
+            if (args.Key == Key.D && args.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                OpenDebugger();
+                args.Handled = true;
+                return;
+            }
         }
 
-        if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
+        var overrides = settings.SpecialKeyOverrides;
+        var key = args.Key;
+        var physicalKey = args.PhysicalKey;
+        var keySymbol = args.KeySymbol;
+        if (KeyMap.Resolve(overrides, key, physicalKey, keySymbol) is not null)
         {
-            runner.Post(() => machine.Keyboard.SetKey(code, true));
+            runner.Post(() => hostKeyboard.HandleKeyDown(machine.Keyboard, overrides, key, physicalKey, keySymbol));
             args.Handled = true;
         }
     }
@@ -328,9 +347,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
+        var key = args.Key;
+        var physicalKey = args.PhysicalKey;
+        runner.Post(() => hostKeyboard.HandleKeyUp(machine.Keyboard, key, physicalKey));
+        if (KeyMap.Resolve(settings.SpecialKeyOverrides, key, physicalKey, args.KeySymbol) is not null)
         {
-            runner.Post(() => machine.Keyboard.SetKey(code, false));
             args.Handled = true;
         }
     }
@@ -376,13 +397,18 @@ public partial class MainWindow : Window
             }
 
             Screen.Present(machine.FrameBuffer, composedPalette);
-            Title = $"MZ-1500 Emulator - frame {runner.FrameVersion}";
         }
 
-        var pauseMark = runner.Paused ? "PAUSED  " : "";
-        StatsText.Text = Bounds.Width < 540
-            ? $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}% {runner.FramesPerSecond,4:F1}fps"
-            : $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}%  {runner.FramesPerSecond,5:F1} fps  PC={machine.Cpu.Registers.PC:X4}h";
+        var paused = runner.Paused;
+        if (lastDisplayedPaused != paused)
+        {
+            lastDisplayedPaused = paused;
+            PauseMenuItem.IsChecked = paused;
+            Title = AppVersion.WindowTitle(paused);
+        }
+
+        var pauseMark = paused ? "PAUSED  " : "";
+        StatsText.Text = $"{pauseMark}{Screen.EffectiveScalePercent,3:F0}%  {runner.FramesPerSecond,5:F1} fps";
 
         // light the quick disk access lamp for a moment after every drive access
         if (machine.QuickDisk.ReadAccessLamp())
@@ -409,11 +435,13 @@ public partial class MainWindow : Window
 
     // --- view / window -------------------------------------------------------
 
-    private void OnScale100Click(object? sender, RoutedEventArgs args) => ApplyScalePreset(1);
-
-    private void OnScale200Click(object? sender, RoutedEventArgs args) => ApplyScalePreset(2);
-
-    private void OnScale300Click(object? sender, RoutedEventArgs args) => ApplyScalePreset(3);
+    private void OnScalePresetClick(object? sender, RoutedEventArgs args)
+    {
+        if (sender is MenuItem { Tag: string raw } && int.TryParse(raw, out var scale) && scale is >= 1 and <= 8)
+        {
+            ApplyScalePreset(scale);
+        }
+    }
 
     /// <summary>Resizes the window so the screen matches scale x 320x200 in physical pixels.</summary>
     private void ApplyScalePreset(int scale)
@@ -593,6 +621,8 @@ public partial class MainWindow : Window
 
     private void OnPauseClick(object? sender, RoutedEventArgs args) => SetPaused(PauseMenuItem.IsChecked == true);
 
+    private void OnTogglePauseFromDebugClick(object? sender, RoutedEventArgs args) => TogglePause();
+
     private void TogglePause() => SetPaused(!runner.Paused);
 
     private void SetPaused(bool paused)
@@ -602,6 +632,11 @@ public partial class MainWindow : Window
         isRewindKeyDown = false;
         isForwardKeyDown = false;
         isRewindSessionActive = false;
+
+        if (!paused)
+        {
+            runner.Invoke(() => machine.Debugger.PrepareResume(machine.Cpu.Registers.PC));
+        }
 
         runner.Paused = paused;
         PauseMenuItem.IsChecked = paused;
@@ -1002,7 +1037,10 @@ public partial class MainWindow : Window
                           $"(Load {result.LoadAddress:X4}h, Exec {result.ExecAddress:X4}h, {result.PayloadSize} B)";
     }
 
-    private async Task ShowInfoDialogAsync(string title, string message)
+    private Task ShowInfoDialogAsync(string title, string message) =>
+        ShowInfoDialogAsync(this, title, message);
+
+    internal static async Task ShowInfoDialogAsync(Window owner, string title, string message)
     {
         var okButton = new Button
         {
@@ -1013,7 +1051,7 @@ public partial class MainWindow : Window
         var dialog = new Window
         {
             Title = title,
-            Width = 460,
+            Width = 560,
             SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             CanResize = false,
@@ -1024,17 +1062,22 @@ public partial class MainWindow : Window
                 Spacing = 12,
                 Children =
                 {
-                    new TextBlock
+                    new ScrollViewer
                     {
-                        Text = message,
-                        TextWrapping = TextWrapping.Wrap,
+                        MaxHeight = 480,
+                        Content = new TextBlock
+                        {
+                            Text = message,
+                            TextWrapping = TextWrapping.Wrap,
+                            FontSize = 12.5,
+                        },
                     },
                     okButton,
                 },
             },
         };
         okButton.Click += (_, _) => dialog.Close();
-        await dialog.ShowDialog(this);
+        await dialog.ShowDialog(owner);
     }
 
     private void RefreshFloppyMenus(int drive)
@@ -1066,7 +1109,12 @@ public partial class MainWindow : Window
                         IsChecked = bank.Index == currentBank,
                     };
                     var targetBank = bank.Index;
-                    item.Click += (_, _) => InsertFloppyDisk(drive, insertedPath, targetBank);
+                    item.StaysOpenOnClick = false;
+                    item.Click += (_, _) =>
+                    {
+                        InsertFloppyDisk(drive, insertedPath, targetBank);
+                        CloseTopMenus();
+                    };
                     bankMenu.Items.Add(item);
                 }
             }
@@ -1097,13 +1145,18 @@ public partial class MainWindow : Window
                 Header = $"_{(i + 1) % 10}. {EscapeMenuHeader(Path.GetFileName(path))}",
                 IsEnabled = isAvailable,
                 ToggleType = MenuItemToggleType.Radio,
+                StaysOpenOnClick = false,
                 IsChecked = isAvailable &&
                     string.Equals(path, insertedPath, StringComparison.OrdinalIgnoreCase),
             };
             ToolTip.SetTip(item, path);
             var targetDrive = drive;
             var targetPath = path;
-            item.Click += (_, _) => InsertFloppyDisk(targetDrive, targetPath);
+            item.Click += (_, _) =>
+            {
+                InsertFloppyDisk(targetDrive, targetPath);
+                CloseTopMenus();
+            };
             recentMenu.Items.Add(item);
         }
     }
@@ -1156,11 +1209,19 @@ public partial class MainWindow : Window
         QdProtectMenuItem.IsChecked = machine.QuickDisk.IsInserted && machine.QuickDisk.IsProtected;
     }
 
+    private void CloseTopMenus()
+    {
+        MainMenu.Close();
+        QdMenu.IsSubMenuOpen = false;
+        OverflowMenuItem.IsSubMenuOpen = false;
+    }
+
     private void OnQdHistoryClick(object? sender, RoutedEventArgs args)
     {
         if (sender is MenuItem { Tag: string path })
         {
             InsertQuickDisk(path);
+            CloseTopMenus();
         }
     }
 
@@ -1400,7 +1461,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens (or focuses) the non-modal DCSG sound monitor window.</summary>
-    private void OnSoundMonitorClick(object? sender, RoutedEventArgs args)
+    private void OnSoundMonitorClick(object? sender, RoutedEventArgs args) => OpenSoundMonitor();
+
+    private void OpenSoundMonitor()
     {
         if (soundMonitorWindow is { IsVisible: true })
         {
@@ -1411,6 +1474,22 @@ public partial class MainWindow : Window
         soundMonitorWindow = new SoundMonitorWindow(settings, runner, machine);
         soundMonitorWindow.Show(this);
     }
+
+    private void OnOpenDebuggerClick(object? sender, RoutedEventArgs args) => OpenDebugger();
+
+    private void OpenDebugger()
+    {
+        if (debuggerWindow is { IsVisible: true })
+        {
+            debuggerWindow.Activate();
+            return;
+        }
+
+        debuggerWindow = new DebuggerWindow(runner, machine, OpenSoundMonitor);
+        debuggerWindow.Show(this);
+    }
+
+    private void OnStepFrameClick(object? sender, RoutedEventArgs args) => runner.StepFrame();
 
     /// <summary>Opens (or focuses) the non-modal MZ-1500 software keyboard window.</summary>
     private void OnOpenSoftwareKeyboardClick(object? sender, RoutedEventArgs args) => OpenSoftwareKeyboard();
@@ -1423,8 +1502,24 @@ public partial class MainWindow : Window
             return;
         }
 
-        softwareKeyboardWindow = new SoftwareKeyboardWindow(runner, machine, settings);
+        softwareKeyboardWindow = new SoftwareKeyboardWindow(runner, machine, settings, hostKeyboard);
         softwareKeyboardWindow.Show(this);
+    }
+
+    internal void OpenKeyboardMappingWindow(Window? ownerWindow = null)
+    {
+        if (keyboardMappingWindow is { IsVisible: true })
+        {
+            keyboardMappingWindow.Activate();
+            return;
+        }
+
+        keyboardMappingWindow = new KeyboardMappingWindow(settings, () =>
+        {
+            runner.Post(() => hostKeyboard.ClearAll(machine.Keyboard));
+            RefreshSettingsWindowIfOpen();
+        });
+        keyboardMappingWindow.Show(ownerWindow ?? this);
     }
 
     /// <summary>
@@ -1563,6 +1658,7 @@ public partial class MainWindow : Window
                 Header = $"_{(i + 1) % 10}. {EscapeMenuHeader(Path.GetFileName(path))}",
                 IsEnabled = isAvailable,
                 ToggleType = MenuItemToggleType.Radio,
+                StaysOpenOnClick = false,
                 IsChecked = isAvailable &&
                     string.Equals(path, insertedPath, StringComparison.OrdinalIgnoreCase),
                 Tag = path,
@@ -1782,5 +1878,17 @@ public partial class MainWindow : Window
         }
 
         current.Dispose();
+    }
+
+    private async void OnAboutClick(object? sender, RoutedEventArgs args)
+    {
+        var isBeta = AppVersion.Current.Contains("beta", StringComparison.OrdinalIgnoreCase);
+        var stageNote = isBeta ? " (ベータ版)" : string.Empty;
+        var message =
+            $"{AppVersion.ProductName} {AppVersion.Display}{stageNote}\n\n" +
+            "Sharp MZ-1500 エミュレータ (.NET 9 / Avalonia)\n" +
+            "ライセンス: GNU General Public License v2 or later\n" +
+            "リポジトリ: https://github.com/hiromsa/mz1500-open-emulator";
+        await ShowInfoDialogAsync("バージョン情報", message);
     }
 }

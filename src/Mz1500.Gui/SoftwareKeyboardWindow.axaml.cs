@@ -30,6 +30,7 @@ public partial class SoftwareKeyboardWindow : Window
     private readonly EmulatorRunner runner;
     private readonly Mz1500Machine machine;
     private readonly EmulatorSettings? settings;
+    private readonly HostKeyboardSession hostKeyboard;
     private readonly List<KeyCapVisual> keyVisuals = [];
     private readonly HashSet<int> activePointerKeys = [];
     private readonly HashSet<int> stickyLockedKeys = [];
@@ -155,21 +156,26 @@ public partial class SoftwareKeyboardWindow : Window
 
     // parameterless constructor required by XAML runtime loader (AVLN3001)
     public SoftwareKeyboardWindow()
-        : this(new EmulatorRunner(new Mz1500Machine()), new Mz1500Machine(), null)
+        : this(new EmulatorRunner(new Mz1500Machine()), new Mz1500Machine(), null, null)
     {
     }
 
     public SoftwareKeyboardWindow(EmulatorRunner runner, Mz1500Machine machine)
-        : this(runner, machine, null)
+        : this(runner, machine, null, null)
     {
     }
 
-    public SoftwareKeyboardWindow(EmulatorRunner runner, Mz1500Machine machine, EmulatorSettings? settings)
+    public SoftwareKeyboardWindow(
+        EmulatorRunner runner,
+        Mz1500Machine machine,
+        EmulatorSettings? settings,
+        HostKeyboardSession? hostKeyboard = null)
     {
         InitializeComponent();
         this.runner = runner;
         this.machine = machine;
         this.settings = settings;
+        this.hostKeyboard = hostKeyboard ?? new HostKeyboardSession();
         opacityPercent = Math.Clamp(settings?.SoftwareKeyboardOpacityPercent ?? 100, 25, 100);
         KeyboardOpacitySlider.Value = opacityPercent;
         KeyboardOpacityText.Text = $"{opacityPercent}%";
@@ -1406,18 +1412,25 @@ public partial class SoftwareKeyboardWindow : Window
             return;
         }
 
-        if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
+        var overrides = settings?.SpecialKeyOverrides;
+        var key = args.Key;
+        var physicalKey = args.PhysicalKey;
+        var keySymbol = args.KeySymbol;
+        if (KeyMap.Resolve(overrides, key, physicalKey, keySymbol) is not null)
         {
-            runner.Post(() => machine.Keyboard.SetKey(code, true));
+            runner.Post(() => hostKeyboard.HandleKeyDown(machine.Keyboard, overrides, key, physicalKey, keySymbol));
             args.Handled = true;
         }
     }
 
     private void OnHostKeyUp(object? sender, KeyEventArgs args)
     {
-        if (KeyMap.ToVirtualKey(args.Key, args.KeySymbol) is { } code)
+        var key = args.Key;
+        var physicalKey = args.PhysicalKey;
+        var overrides = settings?.SpecialKeyOverrides;
+        runner.Post(() => hostKeyboard.HandleKeyUp(machine.Keyboard, key, physicalKey));
+        if (KeyMap.Resolve(overrides, key, physicalKey, args.KeySymbol) is not null)
         {
-            runner.Post(() => machine.Keyboard.SetKey(code, false));
             args.Handled = true;
         }
     }

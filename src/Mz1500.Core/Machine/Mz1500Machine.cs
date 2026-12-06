@@ -20,6 +20,8 @@ public sealed class Mz1500Machine
     private readonly Z80MemoryBus memoryBus;
     private readonly VideoStatusPort videoStatus = new();
 
+    private int currentScanline;
+    private int scanlinePhase;
     private long frameStartTStates;
     private long nextTempoToggle = HardwareConstants.TempoToggleTStates;
     private long nextBlinkToggle = HardwareConstants.BlinkToggleTStates;
@@ -145,6 +147,18 @@ public sealed class Mz1500Machine
     /// <summary>Number of executed frames since the last reset.</summary>
     public long FrameCount { get; private set; }
 
+    /// <summary>Current scanline within the active frame (0-261).</summary>
+    public int CurrentScanline => currentScanline;
+
+    /// <summary>Attached CPU/memory/sound debugger state and trace log.</summary>
+    public Debugger.MachineDebugger Debugger { get; } = new();
+
+    /// <summary>Side-effect-free memory read for debugger disassembly and hex dumps.</summary>
+    public byte PeekMemory(int address) => Memory.Read(address);
+
+    /// <summary>Direct memory write from debugger hex/memory editor.</summary>
+    public void PokeMemory(int address, byte value) => Memory.Write(address, value);
+
     public Mz1500Machine()
     {
         AutoKey = new KeyboardAutoTyper(Keyboard);
@@ -250,6 +264,37 @@ public sealed class Mz1500Machine
         // Writing E008h sets the gate of the 8253 channel 0 (BEEP) counter:
         // software stops the tone by gating the counter off (bit 0 = 0).
         videoStatus.Gate0Changed += on => Pit.SetGate(0, on);
+
+        Opm.RegisterWritten += (reg, val) =>
+            Debugger.RecordYm2151Write(FrameCount, currentScanline, Cpu.Registers.PC, reg, val);
+        Debugger.StateChanged += SyncDebugHooks;
+        SyncDebugHooks();
+    }
+
+    /// <summary>Rebinds CPU and memory debug hooks only when breakpoints, watchpoints, or sound breaks are active.</summary>
+    public void SyncDebugHooks()
+    {
+        var needCpuHook = Debugger.HasActiveCpuHooks
+            || Debugger.HasActiveMemoryHooks
+            || Debugger.SoundBreakChip.HasValue;
+        Cpu.BreakBeforeInstruction = needCpuHook ? CheckBreakBeforeInstruction : null;
+        memoryBus.DebugAccessHook = Debugger.HasActiveMemoryHooks ? Debugger.OnMemoryAccess : null;
+    }
+
+    private bool CheckBreakBeforeInstruction(ushort pc)
+    {
+        if (Debugger.DidBreak)
+        {
+            return true;
+        }
+
+        var len = 1;
+        if (Debugger.HasActiveMemoryHooks)
+        {
+            len = Mz1500.Core.Debugger.Z80Disassembler.DisassembleAt(PeekMemory, pc).Length;
+        }
+
+        return Debugger.ShouldBreakBeforeInstruction(pc, len);
     }
 
     private void OnPortCWritten(byte value)
@@ -295,7 +340,10 @@ public sealed class Mz1500Machine
         bus.Register(new MemoryBankPorts(Memory)); // E0h-E6h
         bus.Register(Screen); // F0h/F1h
         bus.Register(FloppyInterface); // D8h-DFh: MZ-1E05 + MB8876 FDC
-        bus.Register(new PsgPorts(() => PsgLeft, () => PsgRight)); // E9h/F2h/F3h
+        var psgPorts = new PsgPorts(() => PsgLeft, () => PsgRight); // E9h/F2h/F3h
+        psgPorts.PortWritten += (port, val) =>
+            Debugger.RecordDcsgWrite(FrameCount, currentScanline, Cpu.Registers.PC, port, val);
+        bus.Register(psgPorts);
         bus.Register(RamFile); // EAh/EBh: MZ-1R18 64 KB RAM file
         bus.Register(CmosRam); // F8h-FAh: MZ-1R12 32 KB CMOS RAM board
         bus.Register(new Ym2151Ports(Opm)); // 0708h/0709h: optional OPM board (low byte 08h/09h)
@@ -364,9 +412,12 @@ public sealed class Mz1500Machine
         CmosRam.ResetAddress();
 
         FrameCount = 0;
+        currentScanline = 0;
+        scanlinePhase = 0;
         frameStartTStates = 0;
         nextTempoToggle = HardwareConstants.TempoToggleTStates;
         nextBlinkToggle = HardwareConstants.BlinkToggleTStates;
+        Debugger.ResetRuntimeTrackers();
     }
 
     /// <summary>
@@ -587,75 +638,176 @@ public sealed class Mz1500Machine
     public void SetMasterVolume(double volume) => Sound.MasterVolume = (float)volume;
 
     /// <summary>
-    /// Runs the machine for one video frame (262 scanlines), executing CPU instructions
-    /// and updating the video timing signals (H-BLANK, V-BLANK, tempo, blink) along the way.
+    /// Runs the machine until the end of the current video frame (scanline 261),
+    /// or yields early if the attached <see cref="Debugger"/> hits a breakpoint/watchpoint.
     /// </summary>
     public void RunFrame()
     {
-        for (var line = 0; line < HardwareConstants.ScanlinesPerFrame; line++)
+        var startFrame = FrameCount;
+        while (FrameCount == startFrame)
         {
-            var lineStart = frameStartTStates + (long)line * HardwareConstants.ClocksPerScanline;
-
-            // Video bus arbitration targets for this line: text VRAM accesses
-            // stall until clock 160, PCG accesses until clock 165.
-            VideoWait.BeginScanline(lineStart);
-
-            // Start of the scanline: H-BLANK off, draw the line like the CRTC does.
-            videoStatus.HBlank = false;
-            if (line < HardwareConstants.DisplayScanlines)
+            if (scanlinePhase == 0)
             {
-                Renderer.RenderScanline(line, FrameBuffer);
+                StartCurrentScanline();
             }
 
-            // Display period: CPU runs for clocks 0-159.
-            Cpu.RunUntilTState(lineStart + HardwareConstants.HBlankStartClock);
-
-            // H-BLANK starts at clock 160; V-BLANK starts at line 199 and ends at line 261.
-            videoStatus.HBlank = true;
-
-            // The BLANK signal rises here on every scanline; the inverted line is
-            // the 8253 channel 1 clock, so it falls at clock 160 and rises again
-            // at clock 220 (one falling edge per line). OUT1 in turn clocks
-            // channel 2, whose output ANDed with 8255 PC2 feeds the Z80 /INT line.
-            Pit.WriteClockLine(1, false, lineStart + HardwareConstants.HBlankStartClock);
-
-            if (line == HardwareConstants.VBlankStartScanline)
+            var lineStart = frameStartTStates + (long)currentScanline * HardwareConstants.ClocksPerScanline;
+            var target = scanlinePhase switch
             {
-                Ppi.SetVBlank(true);
-            }
-            else if (line == HardwareConstants.VBlankEndScanline)
+                1 => lineStart + HardwareConstants.HBlankStartClock,
+                2 => lineStart + HardwareConstants.BlankEndClock,
+                _ => lineStart + HardwareConstants.ClocksPerScanline,
+            };
+
+            Cpu.RunUntilTState(target);
+            AdvanceScanlinePhaseTransitions();
+
+            if (Debugger.DidBreak)
             {
-                Ppi.SetVBlank(false);
+                return;
             }
+        }
+    }
 
-            // Blanking period part 1: CPU runs for clocks 160-219.
-            Cpu.RunUntilTState(lineStart + HardwareConstants.BlankEndClock);
-
-            // BLANK falls again at clock 220 (reference memory.cpp BLANK_CLK_E).
-            Pit.WriteClockLine(1, true, lineStart + HardwareConstants.BlankEndClock);
-
-            // Blanking period part 2: CPU runs for clocks 220-227.
-            Cpu.RunUntilTState(lineStart + HardwareConstants.ClocksPerScanline);
-
-            // End of scanline: advance the quick disk drive and its SIO (the
-            // drive feeds the serial receiver), the data recorder, then the
-            // BEEP timer (8253, exact output edge timestamps) and the sound
-            // samples of this line.
-            var lineEndTStates = Cpu.TStatesElapsed;
-            QuickDisk.AdvanceTo(lineEndTStates);
-            QdSio.AdvanceTo(lineEndTStates);
-            FloppyInterface.AdvanceTo(lineEndTStates);
-            FloppyController.AdvanceTo(lineEndTStates);
-            DataRecorder.AdvanceTo(lineEndTStates);
-            Pit.AdvanceTo(lineEndTStates);
-            Sound.AdvanceTo(lineEndTStates);
-
-            UpdateTimingSignals();
+    /// <summary>
+    /// Executes exactly one Z80 instruction (advancing scanlines/frames if the instruction crosses a timing boundary).
+    /// </summary>
+    public void StepInstruction()
+    {
+        Debugger.ClearBreakState();
+        if (scanlinePhase == 0)
+        {
+            StartCurrentScanline();
         }
 
-        FrameCount++;
-        AutoKey.AdvanceFrame();
-        frameStartTStates += HardwareConstants.TStatesPerFrame;
+        var pc = Cpu.Registers.PC;
+        if (Debugger.HasActiveMemoryHooks)
+        {
+            var len = Mz1500.Core.Debugger.Z80Disassembler.DisassembleAt(PeekMemory, pc).Length;
+            Debugger.ShouldBreakBeforeInstruction(pc, len);
+            Debugger.ClearBreakState();
+        }
+
+        Cpu.ExecuteNextInstruction();
+        AdvanceScanlinePhaseTransitions();
+    }
+
+    /// <summary>
+    /// Executes CPU instructions and video/sound timing until the current scanline completes.
+    /// </summary>
+    public void StepScanline()
+    {
+        var startLine = currentScanline;
+        var startFrame = FrameCount;
+        while (currentScanline == startLine && FrameCount == startFrame)
+        {
+            if (scanlinePhase == 0)
+            {
+                StartCurrentScanline();
+            }
+
+            var lineStart = frameStartTStates + (long)currentScanline * HardwareConstants.ClocksPerScanline;
+            var target = scanlinePhase switch
+            {
+                1 => lineStart + HardwareConstants.HBlankStartClock,
+                2 => lineStart + HardwareConstants.BlankEndClock,
+                _ => lineStart + HardwareConstants.ClocksPerScanline,
+            };
+
+            Cpu.RunUntilTState(target);
+            AdvanceScanlinePhaseTransitions();
+
+            if (Debugger.DidBreak)
+            {
+                return;
+            }
+        }
+    }
+
+    private void StartCurrentScanline()
+    {
+        var lineStart = frameStartTStates + (long)currentScanline * HardwareConstants.ClocksPerScanline;
+        VideoWait.BeginScanline(lineStart);
+        videoStatus.HBlank = false;
+        if (currentScanline < HardwareConstants.DisplayScanlines)
+        {
+            Renderer.RenderScanline(currentScanline, FrameBuffer);
+        }
+
+        scanlinePhase = 1;
+    }
+
+    private void AdvanceScanlinePhaseTransitions()
+    {
+        while (scanlinePhase > 0)
+        {
+            var lineStart = frameStartTStates + (long)currentScanline * HardwareConstants.ClocksPerScanline;
+            if (scanlinePhase == 1)
+            {
+                var hblankClock = lineStart + HardwareConstants.HBlankStartClock;
+                if (Cpu.TStatesElapsed < hblankClock)
+                {
+                    return;
+                }
+
+                videoStatus.HBlank = true;
+                Pit.WriteClockLine(1, false, hblankClock);
+                if (currentScanline == HardwareConstants.VBlankStartScanline)
+                {
+                    Ppi.SetVBlank(true);
+                }
+                else if (currentScanline == HardwareConstants.VBlankEndScanline)
+                {
+                    Ppi.SetVBlank(false);
+                }
+
+                scanlinePhase = 2;
+            }
+            else if (scanlinePhase == 2)
+            {
+                var blankEndClock = lineStart + HardwareConstants.BlankEndClock;
+                if (Cpu.TStatesElapsed < blankEndClock)
+                {
+                    return;
+                }
+
+                Pit.WriteClockLine(1, true, blankEndClock);
+                scanlinePhase = 3;
+            }
+            else
+            {
+                var lineEndClock = lineStart + HardwareConstants.ClocksPerScanline;
+                if (Cpu.TStatesElapsed < lineEndClock)
+                {
+                    return;
+                }
+
+                var lineEndTStates = Cpu.TStatesElapsed;
+                QuickDisk.AdvanceTo(lineEndTStates);
+                QdSio.AdvanceTo(lineEndTStates);
+                FloppyInterface.AdvanceTo(lineEndTStates);
+                FloppyController.AdvanceTo(lineEndTStates);
+                DataRecorder.AdvanceTo(lineEndTStates);
+                Pit.AdvanceTo(lineEndTStates);
+                Sound.AdvanceTo(lineEndTStates);
+
+                UpdateTimingSignals();
+
+                currentScanline++;
+                scanlinePhase = 0;
+                if (currentScanline >= HardwareConstants.ScanlinesPerFrame)
+                {
+                    currentScanline = 0;
+                    FrameCount++;
+                    AutoKey.AdvanceFrame();
+                    frameStartTStates += HardwareConstants.TStatesPerFrame;
+                    return;
+                }
+
+                // Do not pre-start the next scanline unless another phase/step wants it.
+                return;
+            }
+        }
     }
 
     /// <summary>Advances the tempo (32 Hz) and blink (1.5 Hz) square waves.</summary>
@@ -820,5 +972,8 @@ public sealed class Mz1500Machine
         FloppyInterface.LoadState(reader);
         FloppyController.LoadState(reader);
         DataRecorder.LoadState(reader);
+        currentScanline = 0;
+        scanlinePhase = 0;
+        Debugger.ClearBreakState();
     }
 }

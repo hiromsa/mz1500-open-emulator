@@ -6,9 +6,8 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
-    <AssemblyTitle>MZ-1500 Emulator</AssemblyTitle>
-    <Product>MZ-1500 Emulator</Product>
+    <AssemblyTitle>MZ-1500 Open Emulator</AssemblyTitle>
+    <Product>MZ-1500 Open Emulator</Product>
     <Description>Sharp MZ-1500 emulator (C# / .NET 9 + Avalonia)</Description>
   </PropertyGroup>
 

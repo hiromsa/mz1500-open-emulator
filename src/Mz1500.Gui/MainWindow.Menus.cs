@@ -570,29 +570,8 @@ public partial class MainWindow
         StatusText.Text = $"Controller mapping: {(enabled ? "ON" : "OFF")}";
     }
 
-    private async void OnShowKeyboardGuideClick(object? sender, RoutedEventArgs args)
-    {
-        const string guide =
-            "【MZ-1500 キーボード割り当て】\n" +
-            "・英数字 / スペース / Enter / BS / 矢印キー : 実機とそのまま対応\n" +
-            "・F1 〜 F5 : ファンクションキー (PF1 〜 PF5)\n" +
-            "・F9       : CLR / HOME 相当キー\n\n" +
-            "【エミュレータ操作ショートカット】\n" +
-            "・F6           : クイックセーブ\n" +
-            "・F7           : クイックロード\n" +
-            "・F8           : 巻き戻し (短押しで数フレーム戻る / 長押しで連続)\n" +
-            "・F10          : 進める (戻し過ぎた分を進め直す)\n" +
-            "・F11 / Ctrl+Enter : フルスクリーン切替\n" +
-            "・F12          : 本体リセット\n" +
-            "・Ctrl+P       : 一時停止 / 再開\n" +
-            "・Ctrl+1 / 2 / 3 : 画面サイズ (100% / 200% / 300%)\n" +
-            "・Ctrl+F2 / F3 : スクリーンショット保存 / クリップボードコピー\n" +
-            "・Ctrl+K       : ソフトウェアキーボードを開く\n" +
-            "・Ctrl+R       : MP4動画録画 開始/停止\n" +
-            "・Ctrl+,       : 詳細設定を開く";
-
-        await ShowInfoDialogAsync("キーボード & ショートカット一覧", guide);
-    }
+    private void OnShowKeyboardGuideClick(object? sender, RoutedEventArgs args) =>
+        OpenKeyboardMappingWindow();
 
     // --- Sound menu extras --------------------------------------------------
 

@@ -34,13 +34,19 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
     `MainWindow.FindMediaPathArgument` → `BootMedia`)。
     **ドラッグ&ドロップは挿入のみ (リセットなし)** — 実機同様のディスク差し替え
     (PCG ロード済みの状態から別ディスクへ) に対応
-*   メニュー: Machine (Pause, Reset, Settings..., Exit) /
-    **FD (Drive 1 / Drive 2: Insert, Eject, Write Protected, Select Bank (マルチバンク時), Recent Files 10 件 / Create Blank 2D・2DD Disk)** /
-    **QD (Insert, Eject, 挿入履歴 10 件)** /
-    Tape (Insert, Eject, Rewind) /
-    View (Dot by Dot 100/200/300%, Fullscreen, Aspect 3種, Snap,
-    **Screen Style 3種, Color Profile 2種 — 2026/11/08**) /
-    Tools (Save Screenshot, Copy Screenshot, Start Video Recording, Sound Monitor...)
+*   メニュー:
+    **PC** (一時停止/再開, 本体リセット, ROM フォルダを選択, 詳細設定..., バージョン情報..., 終了) /
+    **Device** (接続拡張デバイス・YM2151 等の ON/OFF) /
+    **FD** (Drive 1 / Drive 2: Insert, Eject, Write Protected, Select Bank (マルチバンク時), Recent Files 10 件 / Create Blank 2D・2DD Disk / Bootable .D88 変換) /
+    **QD** (Insert, Eject, Write Protected, 挿入履歴 10 件, 空ディスク作成) /
+    **Tape** (Insert, Eject, Rewind, Record 等) /
+    **Input** (特殊キー割り当て & ヘルプ..., ソフトウェアキーボード..., ゲームコントローラー / MZ-1X03 設定) /
+    **Sound** (サウンドモニター..., DCSG 音色スタイル, マスターリバーブ, 音量・パン・詳細設定...) /
+    **Screen** (100%〜800%, Fullscreen, Aspect 3種, 整数倍スナップ, Screen Style 3種, Color Profile 2種) /
+    **Capture** (スクリーンショット保存/コピー, MP4 録画) /
+    **State** (クイックセーブ/ロード, 巻き戻し/やり直し) /
+    **Debug** (統合デバッガ..., サウンドモニター..., 一時停止/再開, 1フレーム進める)
+    ※QD / FD の履歴サブメニューはファイル選択時にメニューを自動で閉じる。
 *   **FD メニュー (2026/12/02)**: Drive 1 (FD1) / Drive 2 (FD2) の 2 ドライブに対応。
     `.d88` / `.d77` / `.d8e` / `.1dd`（マルチバンク D88 のバンク切替対応）および `.2d` ほか
     標準ベタイメージの挿入・取り出し・ライトプロテクト切替・空 2D/2DD ディスク (.d88) 作成が可能。
@@ -60,7 +66,7 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
     **挿入 → Q キー / F12 リセットでの起動手順は [BootWorkflow.md](BootWorkflow.md) 参照**。
     **ウィンドウへのドラッグ&ドロップでディスク差し替え (挿入のみ、リセットなし)** も可
     (2026/09/02。PCG ロード済みの 2 枚運用に対応)
-*   **設定ダイアログ (2026/11/08)**: File > Settings... で非モーダルウィンドウ
+*   **設定ダイアログ (2026/11/08)**: PC > 詳細設定 (Settings)... (`Ctrl+,`) で非モーダルウィンドウ
     (既に開いていれば前面化) を表示:
     *   **Volume**: Master / DCSG 1 / DCSG 2 / BEEP / YM2151 のスライダー (0-100%)。
         DCSG 1・2 にはさらに**パン (5 段階のスナップ付きスライダー、下に L ・ C ・ R
@@ -90,11 +96,12 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
     進行 (各キー 3 フレーム押下 → 2 フレーム間隔で次へ、`machine.Reset()` でキャンセル)。
     発火経路は QD メニューの Insert / 履歴選択 / ドラッグ&ドロップ
     (**起動引数の自動ブートでは発火しない** — IPL がキー不要でロード開始するため)
-*   **QD アクセスランプ (2026/11/08)**: ステータスバー右端 (PC= 表示のさらに右) に
-    "QD" ラベル + 円形ランプ。`QuickDisk.ReadAccessLamp()` (CSP `read_signal(0)` 相当、
+*   **各種アクセスランプ (2026/11/08)**: ステータスバー右端に **REC / TAPE / QD / FD1 / FD2** の各インジケータランプを配置
+    （なお、以前はステータスバーに表示していた Frame / PC= は統合デバッガ `DebuggerWindow` 上部バーへ移設済み）。
+    QD ランプは `QuickDisk.ReadAccessLamp()` (CSP `read_signal(0)` 相当、
     accessed フラグを 1 回だけ返す) を表示タイマ (8ms) でポーリングし、
     アクセス検出で 300ms 点灯 (オレンジ / 消灯グレー)
-*   **サウンドモニター (2026/11/08)**: File > Sound Monitor... で非モーダルウィンドウ
+*   **サウンドモニター (2026/11/08)**: Sound > サウンドモニター...（または Debug > サウンドモニター...）で非モーダルウィンドウ
     (既に開いていれば前面化)。DCSG 1 / DCSG 2 × T1 / T2 / T3 / Noise の 8 チャンネルごとに
     **Solo / ON / Mute スイッチ** (クリックで ON → SOLO → MUTE をサイクル、SOLO は
     全チャンネル横断で他を消す) と**ピークレベルバー** (発音で最大 → 約 1 秒で減衰する
@@ -104,7 +111,8 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
 *   ショートカット: **Ctrl+Enter / Alt+Enter / F11** = フルスクリーン、
     **画面ダブルクリック** = フルスクリーン切替 (メニュー/ショートカットと同じ
     `ToggleFullscreen` 経路。メニュー/ステータスバーの自動非表示・元 WindowState 復帰も共通)、
-    **Ctrl+1/2/3** = 100/200/300%、**Ctrl+P** = ポーズ、**Ctrl+F2** = スクリーンショット、
+    **Ctrl+1〜Ctrl+8** = 100%〜800%、**Ctrl+P** = ポーズ、**Ctrl+F2** = スクリーンショット、
+    **Ctrl+Shift+D** = 統合デバッガ、**Ctrl+K** = ソフトウェアキーボード、
     F12 = リセット。※素の F1-F5/F9 キーは実機のファンクションキーとして転送される
     (F2 をホストショートカットに使わない理由)。
     ダブルクリックは画面領域の `Border` (Background=Black で全域ヒットテスト可能) に
@@ -137,4 +145,3 @@ M4 マイルストーン。Avalonia 12.1 デスクトップアプリ。
 *   ウインドウサイズ/位置・各種 View 設定の保存 (JSON 設定ファイル)
 *   Tape の取り外し (イジェクト) メニュー、挿入中メディア表示
 *   テープ モーター操作 (PLAY/STOP)、APSS
-*   Debugger 機能 (本体完成後、`Debugger.md` 参照)

@@ -608,6 +608,136 @@ public class GamepadMappingTests
         });
     }
 
+    [Fact]
+    public void HostKeyboardSession_SymbolicTypingAndCustomSpecialKeys_BehaveCleanly()
+    {
+        var matrix = new KeyboardMatrix();
+        var session = new HostKeyboardSession();
+        var overrides = new Dictionary<int, HostKeyBinding>();
+
+        // Default symbolic typing: JIS Shift+- ('=') sends unshifted 0x78 with SHIFT suppressed,
+        // and releasing Shift before '-' still releases 0x78 cleanly without getting stuck.
+        session.HandleKeyDown(matrix, overrides, Key.LeftShift, PhysicalKey.ShiftLeft, null);
+        Assert.True(matrix.IsKeyPressed(0x10));
+
+        session.HandleKeyDown(matrix, overrides, Key.OemMinus, PhysicalKey.Minus, "=");
+        Assert.True(matrix.IsKeyPressed(0x78));
+        Assert.False(matrix.IsKeyPressed(0xBD));
+        Assert.False(matrix.IsKeyPressed(0x10));
+
+        session.HandleKeyUp(matrix, Key.LeftShift, PhysicalKey.ShiftLeft);
+        Assert.True(matrix.IsKeyPressed(0x78));
+
+        session.HandleKeyUp(matrix, Key.OemMinus, PhysicalKey.Minus);
+        Assert.False(matrix.IsKeyPressed(0x78));
+        Assert.False(matrix.IsKeyPressed(0x10));
+
+        // '+', '*', '?', '(' and ')' normalize Shift for MZ-1500 BASIC
+        session.HandleKeyDown(matrix, overrides, Key.OemPlus, PhysicalKey.Semicolon, "+");
+        Assert.True(matrix.IsKeyPressed(0xDE));
+        Assert.False(matrix.IsKeyPressed(0x10));
+        session.HandleKeyUp(matrix, Key.OemPlus, PhysicalKey.Semicolon);
+
+        session.HandleKeyDown(matrix, overrides, Key.OemSemicolon, PhysicalKey.Quote, "*");
+        Assert.True(matrix.IsKeyPressed(0xDC));
+        Assert.False(matrix.IsKeyPressed(0x10));
+        session.HandleKeyUp(matrix, Key.OemSemicolon, PhysicalKey.Quote);
+
+        session.HandleKeyDown(matrix, overrides, Key.OemQuestion, PhysicalKey.Slash, "?");
+        Assert.True(matrix.IsKeyPressed(0xE2));
+        Assert.False(matrix.IsKeyPressed(0x10));
+        session.HandleKeyUp(matrix, Key.OemQuestion, PhysicalKey.Slash);
+
+        session.HandleKeyDown(matrix, overrides, Key.D9, PhysicalKey.Digit9, "(");
+        Assert.True(matrix.IsKeyPressed('8'));
+        Assert.True(matrix.IsKeyPressed(0x10));
+        session.HandleKeyUp(matrix, Key.D9, PhysicalKey.Digit9);
+        Assert.False(matrix.IsKeyPressed('8'));
+        Assert.False(matrix.IsKeyPressed(0x10));
+
+        // Letters preserve physical Shift state naturally
+        session.HandleKeyDown(matrix, overrides, Key.LeftShift, PhysicalKey.ShiftLeft, null);
+        session.HandleKeyDown(matrix, overrides, Key.A, PhysicalKey.A, "A");
+        Assert.True(matrix.IsKeyPressed('A'));
+        Assert.True(matrix.IsKeyPressed(0x10));
+        session.HandleKeyUp(matrix, Key.A, PhysicalKey.A);
+        session.HandleKeyUp(matrix, Key.LeftShift, PhysicalKey.ShiftLeft);
+
+        // MZ-1500 special keys work by default (including IME-wrapped PhysicalKey)
+        session.HandleKeyDown(matrix, overrides, Key.ImeProcessed, PhysicalKey.NonConvert, null);
+        Assert.True(matrix.IsKeyPressed(0x21)); // GRAPH
+        session.HandleKeyUp(matrix, Key.ImeProcessed, PhysicalKey.NonConvert);
+        Assert.False(matrix.IsKeyPressed(0x21));
+
+        session.HandleKeyDown(matrix, overrides, Key.ImeProcessed, PhysicalKey.Convert, null);
+        Assert.True(matrix.IsKeyPressed(0x22)); // カナ
+        session.HandleKeyUp(matrix, Key.ImeProcessed, PhysicalKey.Convert);
+
+        session.HandleKeyDown(matrix, overrides, Key.Pause, PhysicalKey.Pause, null);
+        Assert.True(matrix.IsKeyPressed(0x08)); // BREAK
+        session.HandleKeyUp(matrix, Key.Pause, PhysicalKey.Pause);
+
+        // Per-key override replaces default cleanly: remap GRAPH (0x21) -> Home
+        overrides[0x21] = new HostKeyBinding { KeyName = "Home", PhysicalKeyName = "Home" };
+        session.HandleKeyDown(matrix, overrides, Key.Home, PhysicalKey.Home, null);
+        Assert.True(matrix.IsKeyPressed(0x21));
+        session.HandleKeyUp(matrix, Key.Home, PhysicalKey.Home);
+
+        // Old default PageUp no longer triggers GRAPH once GRAPH is customized
+        session.HandleKeyDown(matrix, overrides, Key.PageUp, PhysicalKey.PageUp, null);
+        Assert.False(matrix.IsKeyPressed(0x21));
+        session.HandleKeyUp(matrix, Key.PageUp, PhysicalKey.PageUp);
+
+        // ClearAll cleans up everything on focus loss
+        session.HandleKeyDown(matrix, overrides, Key.Home, PhysicalKey.Home, null);
+        session.HandleKeyDown(matrix, overrides, Key.LeftShift, PhysicalKey.ShiftLeft, null);
+        session.ClearAll(matrix);
+        Assert.False(matrix.IsKeyPressed(0x21));
+        Assert.False(matrix.IsKeyPressed(0x10));
+
+        // KeyboardMappingWindow displays all 8 special keys and saves/deduplicates overrides
+        AvaloniaUiTestHost.Run(() =>
+        {
+            var tempSettingsPath = Path.Combine(Path.GetTempPath(), $"mz1500_keymap_{Guid.NewGuid():N}.json");
+            try
+            {
+                var settings = new EmulatorSettings(tempSettingsPath);
+                var mapWindow = new KeyboardMappingWindow(settings);
+                Assert.Equal(8, mapWindow.RowCountForTest);
+
+                mapWindow.AssignBindingForTest(0x21, Key.Home, PhysicalKey.Home);
+                Assert.Equal("Home", mapWindow.GetBindingLabelForTest(0x21));
+                Assert.True(settings.SpecialKeyOverrides.ContainsKey(0x21));
+
+                // Assigning the same Home key to カナ (0x22) removes duplicate override on 0x21
+                mapWindow.AssignBindingForTest(0x22, Key.Home, PhysicalKey.Home);
+                Assert.Equal("Home", mapWindow.GetBindingLabelForTest(0x22));
+                Assert.False(settings.SpecialKeyOverrides.ContainsKey(0x21));
+
+                mapWindow.ResetBindingForTest(0x22);
+                Assert.False(settings.SpecialKeyOverrides.ContainsKey(0x22));
+                mapWindow.Close();
+
+                // DebuggerWindow renders all tabs and shows Frame & PC cleanly
+                var debugMachine = new Mz1500Machine();
+                using var debugRunner = new EmulatorRunner(debugMachine);
+                var debugger = new DebuggerWindow(debugRunner, debugMachine);
+                debugger.Show();
+                Assert.Contains("PC=", debugger.HeaderPcTextForTest);
+                Assert.Contains("Frame:", debugger.HeaderFrameTextForTest);
+                Assert.True(debugger.DisasmCountForTest > 0);
+                debugger.Close();
+            }
+            finally
+            {
+                if (File.Exists(tempSettingsPath))
+                {
+                    File.Delete(tempSettingsPath);
+                }
+            }
+        });
+    }
+
     private static class AvaloniaUiTestHost
     {
         private static readonly object StartGate = new();

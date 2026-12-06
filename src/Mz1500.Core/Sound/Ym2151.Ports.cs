@@ -48,6 +48,12 @@ public sealed partial class Ym2151
         return written;
     }
 
+    /// <summary>Side-effect-free status read for debugger inspection.</summary>
+    public byte PeekStatus() => opm.Status;
+
+    /// <summary>Last KeyOn operator mask (bits 0-3 = M1/C1/M2/C2) for channel 0-7.</summary>
+    public byte GetKeyOnMask(int channel) => keyOnMasks[channel & 7];
+
     /// <summary>Manually advances the internal timers (for deterministic testing).</summary>
     public void AdvanceChipClocks(int clocks)
     {
@@ -78,6 +84,7 @@ public sealed partial class Ym2151
         opm.Reset();
         Array.Clear(registerWritten);
         Array.Clear(registerData);
+        Array.Clear(keyOnMasks);
         chipClockAccum = 0;
         nativeClockAccum = 0;
         prevLeft = 0;
@@ -133,6 +140,12 @@ public sealed partial class Ym2151
         opm.Write(register, value);
         registerWritten[register] = true;
         registerData[register] = value;
+        if (register == 0x08)
+        {
+            keyOnMasks[value & 7] = (byte)((value >> 3) & 0x0F);
+        }
+
+        RegisterWritten?.Invoke((byte)register, value);
     }
 
     private void UpdateInterrupt()

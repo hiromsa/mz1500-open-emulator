@@ -260,6 +260,24 @@
             <TabItem Header="入力">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="16" Margin="0,12,12,12">
+                        <!-- Host Keyboard Special Keys Card (Compact Launcher + Help) -->
+                        <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                CornerRadius="8" Padding="14">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Text="キーボード特殊キー割り当て &amp; ヘルプ" FontWeight="Bold" FontSize="14"/>
+                                    <TextBlock x:Name="KeyboardOverridesSummaryText"
+                                               FontSize="12" Opacity="0.72" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button x:Name="OpenKeyboardMappingButton"
+                                        Grid.Column="1"
+                                        Content="割り当て設定・ヘルプ..."
+                                        VerticalAlignment="Center"
+                                        Click="OnOpenKeyboardMappingClick"/>
+                            </Grid>
+                        </Border>
+
                         <!-- Gamepad to Keyboard Card -->
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"

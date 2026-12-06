@@ -172,6 +172,36 @@ public sealed class EmulatorRunner : IDisposable
         return moved;
     }
 
+    /// <summary>Executes one single Z80 instruction while paused and refreshes UI frame counter.</summary>
+    public void StepInstruction() => Invoke(() =>
+    {
+        paused = true;
+        Machine.StepInstruction();
+        FrameVersion++;
+    });
+
+    /// <summary>Executes one scanline while paused and refreshes UI frame counter.</summary>
+    public void StepScanline() => Invoke(() =>
+    {
+        paused = true;
+        Machine.StepScanline();
+        FrameVersion++;
+    });
+
+    /// <summary>Executes one full frame while paused and refreshes rewind/UI state.</summary>
+    public void StepFrame() => Invoke(() =>
+    {
+        paused = true;
+        Machine.Debugger.PrepareResume(Machine.Cpu.Registers.PC);
+        Machine.RunFrame();
+        if (!Machine.Debugger.DidBreak)
+        {
+            Rewind.OnFrameExecuted(Machine);
+        }
+
+        FrameVersion++;
+    });
+
     /// <summary>Marks that machine state (e.g. loaded snapshot) changed so the UI refreshes immediately.</summary>
     public void NotifyStateRestored() => FrameVersion++;
 
@@ -215,7 +245,14 @@ public sealed class EmulatorRunner : IDisposable
             {
                 BeforeFrame?.Invoke(FrameVersion);
                 Machine.RunFrame();
-                Rewind.OnFrameExecuted(Machine);
+                if (Machine.Debugger.DidBreak)
+                {
+                    paused = true;
+                }
+                else
+                {
+                    Rewind.OnFrameExecuted(Machine);
+                }
             }
 
             FrameExecuted?.Invoke();

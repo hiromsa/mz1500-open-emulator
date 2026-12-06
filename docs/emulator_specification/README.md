@@ -42,7 +42,7 @@
 | [Input.md](Input.md) | 入力 (キーボードマトリクス・Z80 PIO・割り込みアーキテクチャ) | 実装済み |
 | [BootWorkflow.md](BootWorkflow.md) | メディア起動ワークフロー (挿入 → IPL 自動ブート・GUI/CLI 手順・書き戻し) | 実装済み |
 | [Release.md](Release.md) | リリース手順 (自己完結型 publish・GitHub Releases 公開・ROM 同梱不可の方針) | 整備済み |
-| [Debugger.md](Debugger.md) | デバッグ支援機能 | 設計メモ (将来対応) |
+| [Debugger.md](Debugger.md) | デバッグ支援機能 (統合デバッガ: Z80 / メモリ / サウンド / PCG・VRAM) | 実装済み (CLI 連携は将来対応) |
 
 ## CLI 動作確認例
 

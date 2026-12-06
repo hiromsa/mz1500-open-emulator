@@ -1,0 +1,389 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Mz1500.Gui.DebuggerWindow"
+        Title="MZ-1500 統合デバッガ"
+        Icon="/Assets/app.ico"
+        Width="1120" Height="730"
+        MinWidth="880" MinHeight="580"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="True">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="10" RowSpacing="8">
+        <!-- Top Common Execution Bar + Machine State Pills (Frame / Line / PC / Bank) -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,7">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                    <Button x:Name="RunPauseButton" Content="⏸ 一時停止" FontSize="12" Padding="10,4"
+                            Click="OnRunPauseClick" ToolTip.Tip="実行 / 一時停止 (F5)"/>
+                    <Button x:Name="StepIntoButton" Content="↓ 1命令" FontSize="12" Padding="9,4"
+                            Click="OnStepIntoClick" ToolTip.Tip="1命令だけ実行 (F7)"/>
+                    <Button x:Name="StepOverButton" Content="↷ オーバー" FontSize="12" Padding="9,4"
+                            Click="OnStepOverClick" ToolTip.Tip="CALL / 繰り返し命令を通過 (F8)"/>
+                    <Button x:Name="StepScanlineButton" Content="≡ 1ライン" FontSize="12" Padding="9,4"
+                            Click="OnStepScanlineClick" ToolTip.Tip="1走査線 (228 T-states) 進める"/>
+                    <Button x:Name="StepFrameButton" Content="▶│ 1フレーム" FontSize="12" Padding="9,4"
+                            Click="OnStepFrameClick" ToolTip.Tip="1フレーム進める"/>
+                    <Button x:Name="RewindStepButton" Content="↶ 巻戻し" FontSize="12" Padding="9,4"
+                            Click="OnRewindStepClick" ToolTip.Tip="Rewind 履歴を1つ戻る"/>
+                </StackPanel>
+
+                <!-- Prominent Frame / Line / PC / SP / Bank Readouts -->
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Border Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="3,0">
+                        <TextBlock x:Name="HeaderFrameText" Text="Frame: 0" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12" FontWeight="SemiBold"/>
+                    </Border>
+                    <Border Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="3,0">
+                        <TextBlock x:Name="HeaderLineText" Text="Line: 000/262" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12"/>
+                    </Border>
+                    <Border Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="3,0">
+                        <TextBlock x:Name="HeaderPcText" Text="PC=0000h" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12" FontWeight="Bold" Foreground="#38BDF8"/>
+                    </Border>
+                    <Border Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="3,0">
+                        <TextBlock x:Name="HeaderSpText" Text="SP=0000h" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12"/>
+                    </Border>
+                    <Border Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,3" Margin="3,0">
+                        <TextBlock x:Name="HeaderBankText" Text="IPL / VRAM / EXT" FontFamily="Consolas, Cascadia Mono, monospace" FontSize="11.5"/>
+                    </Border>
+                </WrapPanel>
+
+                <TextBlock x:Name="HeaderStateBadge" Grid.Column="2" Text="RUNNING" FontSize="11.5" FontWeight="Bold"
+                           VerticalAlignment="Center" Foreground="#4ADE80"/>
+            </Grid>
+        </Border>
+
+        <!-- 3-Tab Integrated Workbench -->
+        <TabControl x:Name="MainTabs" Grid.Row="1">
+            <!-- Tab 1: Z80 CPU, Disassembly, Registers & Memory -->
+            <TabItem Header="CPU &amp; メモリ">
+                <Grid ColumnDefinitions="*,395" ColumnSpacing="10" Margin="0,8,0,0">
+                    <!-- Left: Disassembler & Symbols -->
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource SemiColorFill0}"
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="アドレス:" VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0"/>
+                                <TextBox x:Name="DisasmAddrTextBox" Width="76" PlaceholderText="0000" FontFamily="Consolas, monospace" FontSize="12" Margin="0,0,4,0"/>
+                                <Button Content="移動" FontSize="11.5" Padding="8,4" Margin="0,0,6,0" Click="OnJumpDisasmClick"/>
+                                <Button Content="PC" FontSize="11" Padding="7,4" Margin="0,0,3,0" Click="OnJumpDisasmPcClick"/>
+                                <Button Content="0000h" FontSize="11" Padding="7,4" Margin="0,0,3,0" Tag="0000" Click="OnQuickJumpDisasmClick"/>
+                                <Button Content="1200h" FontSize="11" Padding="7,4" Margin="0,0,3,0" Tag="1200" Click="OnQuickJumpDisasmClick"/>
+                                <Button Content="C000h" FontSize="11" Padding="7,4" Margin="0,0,8,0" Tag="C000" Click="OnQuickJumpDisasmClick"/>
+                                <CheckBox x:Name="FollowPcCheckBox" Content="PC追従" IsChecked="True" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Content="選択行 BP切替" FontSize="11.5" Padding="8,4" Margin="0,0,6,0" Click="OnToggleSelectedDisasmBpClick"
+                                        ToolTip.Tip="選択中の命令アドレスにブレークポイントを設定/解除 (F9 / ダブルクリック)"/>
+                                <Button Content="シンボル読込..." FontSize="11.5" Padding="8,4" Click="OnLoadSymbolsClick"/>
+                            </WrapPanel>
+
+                            <ListBox x:Name="DisasmListBox"
+                                     Grid.Row="1"
+                                     FontFamily="Consolas, Cascadia Mono, monospace"
+                                     FontSize="12.5"
+                                     DoubleTapped="OnDisasmDoubleTapped"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right: Registers + Memory/Breakpoints/Stack -->
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="8">
+                        <!-- Z80 Registers -->
+                        <Border Grid.Row="0"
+                                Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Z80 レジスタ" FontWeight="Bold" FontSize="13"/>
+                                <TextBlock x:Name="RegistersText"
+                                           FontFamily="Consolas, Cascadia Mono, monospace"
+                                           FontSize="12"
+                                           TextWrapping="NoWrap"/>
+                                <!-- Flags Row -->
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <TextBlock Text="Flags:" FontSize="11.5" VerticalAlignment="Center" Opacity="0.75"/>
+                                    <Button x:Name="FlagSButton" Content="S" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="7" Click="OnToggleFlagClick"/>
+                                    <Button x:Name="FlagZButton" Content="Z" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="6" Click="OnToggleFlagClick"/>
+                                    <Button x:Name="FlagHButton" Content="H" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="4" Click="OnToggleFlagClick"/>
+                                    <Button x:Name="FlagPButton" Content="P" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="2" Click="OnToggleFlagClick"/>
+                                    <Button x:Name="FlagNButton" Content="N" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="1" Click="OnToggleFlagClick"/>
+                                    <Button x:Name="FlagCButton" Content="C" FontFamily="Consolas, monospace" FontSize="11" Padding="6,2" Tag="0" Click="OnToggleFlagClick"/>
+                                </StackPanel>
+                                <!-- Quick Register Editor -->
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ComboBox x:Name="EditRegComboBox" Width="76" SelectedIndex="0" FontFamily="Consolas, monospace" FontSize="11.5">
+                                        <ComboBoxItem Content="PC"/>
+                                        <ComboBoxItem Content="SP"/>
+                                        <ComboBoxItem Content="AF"/>
+                                        <ComboBoxItem Content="BC"/>
+                                        <ComboBoxItem Content="DE"/>
+                                        <ComboBoxItem Content="HL"/>
+                                        <ComboBoxItem Content="IX"/>
+                                        <ComboBoxItem Content="IY"/>
+                                    </ComboBox>
+                                    <TextBox x:Name="EditRegValueTextBox" Width="78" PlaceholderText="Hex" FontFamily="Consolas, monospace" FontSize="11.5"/>
+                                    <Button Content="書換" FontSize="11.5" Padding="8,3" Click="OnSetRegisterValueClick"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Lower Right Sub-Tabs -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8">
+                            <TabControl>
+                                <TabItem Header="メモリ">
+                                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6" Margin="0,6,0,0">
+                                        <WrapPanel Grid.Row="0" Orientation="Horizontal">
+                                            <TextBox x:Name="MemAddrTextBox" Width="68" Text="1200" FontFamily="Consolas, monospace" FontSize="11.5" Margin="0,0,4,0"/>
+                                            <Button Content="表示" FontSize="11" Padding="7,3" Margin="0,0,4,0" Click="OnJumpMemClick"/>
+                                            <Button Content="0000" FontSize="10.5" Padding="6,3" Margin="0,0,2,0" Tag="0000" Click="OnQuickJumpMemClick"/>
+                                            <Button Content="1200" FontSize="10.5" Padding="6,3" Margin="0,0,2,0" Tag="1200" Click="OnQuickJumpMemClick"/>
+                                            <Button Content="D000" FontSize="10.5" Padding="6,3" Margin="0,0,2,0" Tag="D000" Click="OnQuickJumpMemClick"/>
+                                            <Button Content="D800" FontSize="10.5" Padding="6,3" Tag="D800" Click="OnQuickJumpMemClick"/>
+                                        </WrapPanel>
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+                                            <TextBox x:Name="PokeAddrTextBox" Width="64" PlaceholderText="Addr" FontFamily="Consolas, monospace" FontSize="11"/>
+                                            <TextBox x:Name="PokeValTextBox" Width="46" PlaceholderText="Val" FontFamily="Consolas, monospace" FontSize="11"/>
+                                            <Button Content="書込" FontSize="11" Padding="7,2" Click="OnPokeMemoryClick"/>
+                                        </StackPanel>
+                                        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock x:Name="MemoryDumpText"
+                                                       FontFamily="Consolas, Cascadia Mono, monospace"
+                                                       FontSize="11.5"
+                                                       TextWrapping="NoWrap"/>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </TabItem>
+
+                                <TabItem Header="BP / 監視">
+                                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6" Margin="0,6,0,0">
+                                        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="4">
+                                            <TextBox x:Name="BpAddrTextBox" Width="72" PlaceholderText="BP Hex" FontFamily="Consolas, monospace" FontSize="11.5"/>
+                                            <Button Content="BP追加" FontSize="11" Padding="7,3" Click="OnAddBreakpointClick"/>
+                                            <Button Content="全解除" FontSize="11" Padding="7,3" Click="OnClearBreakpointsClick"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+                                            <TextBox x:Name="WatchAddrTextBox" Width="72" PlaceholderText="監視Hex" FontFamily="Consolas, monospace" FontSize="11.5"/>
+                                            <ComboBox x:Name="WatchModeComboBox" Width="70" SelectedIndex="1" FontSize="11">
+                                                <ComboBoxItem Content="R"/>
+                                                <ComboBoxItem Content="W"/>
+                                                <ComboBoxItem Content="R/W"/>
+                                            </ComboBox>
+                                            <Button Content="監視追加" FontSize="11" Padding="7,3" Click="OnAddWatchpointClick"/>
+                                            <Button Content="削除" FontSize="11" Padding="7,3" Click="OnClearWatchpointsClick"/>
+                                        </StackPanel>
+                                        <ListBox x:Name="BreakpointsListBox"
+                                                 Grid.Row="2"
+                                                 FontFamily="Consolas, monospace"
+                                                 FontSize="11.5"
+                                                 DoubleTapped="OnRemoveSelectedBpDoubleTapped"/>
+                                    </Grid>
+                                </TabItem>
+
+                                <TabItem Header="スタック">
+                                    <ScrollViewer Margin="0,6,0,0" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock x:Name="StackDumpText"
+                                                   FontFamily="Consolas, Cascadia Mono, monospace"
+                                                   FontSize="12"/>
+                                    </ScrollViewer>
+                                </TabItem>
+                            </TabControl>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Sound (DCSG 1/2 & YM2151 Registers + Write Trace Log) -->
+            <TabItem Header="サウンド (DCSG / YM2151)">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="0,8,0,0">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <!-- DCSG Left & Right -->
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="10">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="DCSG 1 (L) / DCSG 2 (R) レジスタ" FontWeight="Bold" FontSize="13"/>
+                                    <Button Grid.Column="1" Content="サウンドモニター..." FontSize="11" Padding="8,3" Click="OnOpenSoundMonitorFromDebugClick"/>
+                                </Grid>
+                                <TextBlock x:Name="DcsgRegistersText"
+                                           FontFamily="Consolas, Cascadia Mono, monospace"
+                                           FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- YM2151 (OPM) -->
+                        <Border Grid.Column="1"
+                                Background="{DynamicResource SemiColorFill0}"
+                                BorderBrush="{DynamicResource SemiColorBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="YM2151 (OPM) チャンネル &amp; タイマ状態" FontWeight="Bold" FontSize="13"/>
+                                <TextBlock x:Name="Ym2151RegistersText"
+                                           FontFamily="Consolas, Cascadia Mono, monospace"
+                                           FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Sound Write Trace Log -->
+                    <Border Grid.Row="1"
+                            Background="{DynamicResource SemiColorFill0}"
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox x:Name="SoundTraceCheckBox" Content="書込トレース記録" FontSize="12"
+                                          IsCheckedChanged="OnSoundTraceChanged" Margin="0,0,12,0"/>
+                                <TextBlock Text="フィルタ:" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox x:Name="SoundFilterComboBox" Width="105" SelectedIndex="0" FontSize="11.5"
+                                          SelectionChanged="OnSoundFilterChanged" Margin="0,0,10,0">
+                                    <ComboBoxItem Content="すべて"/>
+                                    <ComboBoxItem Content="DCSG 1"/>
+                                    <ComboBoxItem Content="DCSG 2"/>
+                                    <ComboBoxItem Content="YM2151"/>
+                                </ComboBox>
+                                <TextBlock Text="条件停止:" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <ComboBox x:Name="SoundBreakChipComboBox" Width="98" SelectedIndex="0" FontSize="11.5" Margin="0,0,4,0">
+                                    <ComboBoxItem Content="なし"/>
+                                    <ComboBoxItem Content="DCSG 1"/>
+                                    <ComboBoxItem Content="DCSG 2"/>
+                                    <ComboBoxItem Content="YM2151"/>
+                                </ComboBox>
+                                <TextBox x:Name="SoundBreakRegTextBox" Width="54" PlaceholderText="Reg" FontFamily="Consolas, monospace" FontSize="11.5" Margin="0,0,4,0"/>
+                                <Button Content="セット" FontSize="11" Padding="7,3" Margin="0,0,10,0" Click="OnSetSoundBreakClick"/>
+                                <Button Content="ログ消去" FontSize="11" Padding="8,3" Margin="0,0,6,0" Click="OnClearSoundLogClick"/>
+                                <Button Content="CSV保存..." FontSize="11" Padding="8,3" Click="OnExportSoundLogClick"/>
+                            </WrapPanel>
+
+                            <ListBox x:Name="SoundLogListBox"
+                                     Grid.Row="1"
+                                     FontFamily="Consolas, Cascadia Mono, monospace"
+                                     FontSize="12"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 3: Graphics (CG-ROM / PCG Tiles, Text VRAM Inspector, Palette) -->
+            <TabItem Header="グラフィック (PCG / VRAM / パレット)">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,8,0,0">
+                    <!-- Left: PCG / CG-ROM Tile Viewer -->
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource SemiColorFill0}"
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="CG-ROM / PCG タイルビューア (16×16)" FontWeight="Bold" FontSize="13"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <ComboBox x:Name="PcgBankComboBox" Width="195" SelectedIndex="2" FontSize="11.5"
+                                          SelectionChanged="OnPcgViewOptionsChanged">
+                                    <ComboBoxItem Content="CG-ROM Page 0 (000-255)"/>
+                                    <ComboBoxItem Content="CG-ROM Page 1 (256-511)"/>
+                                    <ComboBoxItem Content="PCG Bank 0 (000-255)"/>
+                                    <ComboBoxItem Content="PCG Bank 1 (256-511)"/>
+                                    <ComboBoxItem Content="PCG Bank 2 (512-767)"/>
+                                    <ComboBoxItem Content="PCG Bank 3 (768-1023)"/>
+                                </ComboBox>
+                                <ComboBox x:Name="PcgPlaneComboBox" Width="105" SelectedIndex="0" FontSize="11.5"
+                                          SelectionChanged="OnPcgViewOptionsChanged">
+                                    <ComboBoxItem Content="合成カラー"/>
+                                    <ComboBoxItem Content="Blue プレーン"/>
+                                    <ComboBoxItem Content="Red プレーン"/>
+                                    <ComboBoxItem Content="Green プレーン"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <Border Background="Black" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                    HorizontalAlignment="Left" Padding="2">
+                                <Image x:Name="PcgAtlasImage" Width="288" Height="288" Stretch="Uniform"
+                                       RenderOptions.BitmapInterpolationMode="None"
+                                       PointerPressed="OnPcgAtlasPointerPressed"/>
+                            </Border>
+
+                            <!-- Selected Tile Zoom + Bytes -->
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border Background="Black" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1" Padding="2">
+                                    <Image x:Name="SelectedTileImage" Width="64" Height="64" Stretch="Uniform"
+                                           RenderOptions.BitmapInterpolationMode="None"/>
+                                </Border>
+                                <TextBlock x:Name="SelectedTileInfoText"
+                                           Grid.Column="1"
+                                           Width="220"
+                                           FontFamily="Consolas, Cascadia Mono, monospace"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Right: VRAM Screen Inspector + Palette ($F1h) -->
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource SemiColorFill0}"
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10">
+                        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Text VRAM / 属性インスペクタ (クリックでセル検査)" FontWeight="Bold" FontSize="13"/>
+                                <TextBlock x:Name="PriorityRegisterText" Grid.Column="1" Text="Port F0h=00h"
+                                           FontFamily="Consolas, monospace" FontSize="12"/>
+                            </Grid>
+
+                            <Border Grid.Row="1" Background="Black" BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                                    HorizontalAlignment="Left" VerticalAlignment="Top" Padding="2">
+                                <Image x:Name="VramPreviewImage" Width="480" Height="300" Stretch="Uniform"
+                                       RenderOptions.BitmapInterpolationMode="None"
+                                       PointerPressed="OnVramPreviewPointerPressed"/>
+                            </Border>
+
+                            <Border Grid.Row="2" Background="{DynamicResource SemiColorFill1}" BorderBrush="{DynamicResource SemiColorBorder}"
+                                    BorderThickness="1" CornerRadius="6" Padding="8,6">
+                                <TextBlock x:Name="VramCellInfoText"
+                                           Text="上の画面をクリックすると VRAM 番地・文字コード・PCG番号・色属性を表示します。"
+                                           FontFamily="Consolas, Cascadia Mono, monospace"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"/>
+                            </Border>
+
+                            <StackPanel Grid.Row="3" Spacing="4">
+                                <TextBlock Text="カラーパレット (I/O Port F1h: 論理色 0〜7 → 表示色)" FontSize="12" FontWeight="SemiBold"/>
+                                <StackPanel x:Name="PaletteSwatchesPanel" Orientation="Horizontal" Spacing="6"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Bottom Status Message -->
+        <TextBlock x:Name="DebuggerStatusText" Grid.Row="2" FontSize="11.5" Opacity="0.8"
+                   Text="F5: 実行/停止  |  F7: 1命令ステップ  |  F8: オーバー  |  F9 / ダブルクリック: ブレークポイント切替"/>
+    </Grid>
+</Window>

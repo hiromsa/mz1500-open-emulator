@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Mz1500.Gui.KeyboardMappingWindow"
+        Title="MZ-1500 キーボード割り当て &amp; ヘルプ"
+        Icon="/Assets/app.ico"
+        Width="710" Height="565"
+        MinWidth="600" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="16" RowSpacing="10">
+        <!-- Intro / Help Note -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12,10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="MZ-1500 特殊キー割り当て &amp; キー操作ヘルプ"
+                           FontWeight="Bold" FontSize="14"/>
+                <TextBlock Text="英数字と通常の記号（= + * ( ) ? ' &quot; &amp; など）は Windows キーボードの印字どおり自動入力されます（SHIFT も自動調整）。下の一覧で MZ-1500 固有キーの役割確認（ヘルプ）およびキー変更を行えます。"
+                           FontSize="12" Opacity="0.78" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Per-key Table + Capture Banner -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                <Grid Grid.Row="0" ColumnDefinitions="82,*,150,126" ColumnSpacing="8" Margin="6,0,6,0">
+                    <TextBlock Grid.Column="0" Text="MZ-1500" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
+                    <TextBlock Grid.Column="1" Text="役割 / 操作ヘルプ" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
+                    <TextBlock Grid.Column="2" Text="Windows キー" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
+                    <TextBlock Grid.Column="3" Text="設定" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="SpecialKeyRowsPanel" Spacing="5" Margin="0,0,4,0"/>
+                </ScrollViewer>
+
+                <Border x:Name="CaptureHintBanner"
+                        Grid.Row="2"
+                        Background="{DynamicResource SemiColorFill1}"
+                        BorderBrush="{DynamicResource SemiColorBorder}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,6">
+                    <TextBlock x:Name="CaptureHintText"
+                               Text="「変更」ボタンをクリックしてから、割り当てたい Windows キーを押してください（Esc で中止）。"
+                               FontSize="11.5" Opacity="0.88" TextWrapping="Wrap"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Function Keys & Emulator Shortcuts Reference -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="12,8">
+            <StackPanel Spacing="3">
+                <TextBlock Text="ファンクションキー &amp; エミュレータ ショートカット"
+                           FontSize="12" FontWeight="SemiBold"/>
+                <TextBlock Text="・F1〜F5: ファンクション (PF1〜PF5)   ｜  Ctrl+K: ソフトウェアキーボード   ｜  Ctrl+Shift+D: デバッガ   ｜  Ctrl+,: 詳細設定"
+                           FontSize="11.5" Opacity="0.78" TextWrapping="Wrap"/>
+                <TextBlock Text="・F6/F7: クイックセーブ/ロード  ｜  F8/F10: 巻き戻し/進める  ｜  F11: 全画面  ｜  F12: リセット  ｜  Ctrl+P: 一時停止  ｜  Ctrl+1〜8: 倍率"
+                           FontSize="11.5" Opacity="0.78" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Bottom Action Bar -->
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
+            <Button x:Name="RestoreAllDefaultsButton"
+                    Grid.Column="0"
+                    Content="すべて既定に戻す"
+                    Click="OnRestoreAllDefaultsClick"/>
+            <Button x:Name="CloseButton"
+                    Grid.Column="2"
+                    Content="閉じる"
+                    MinWidth="90"
+                    Click="OnCloseClick"/>
+        </Grid>
+    </Grid>
+</Window>

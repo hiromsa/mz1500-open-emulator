@@ -287,5 +287,6 @@ public static class MenuIcons
     public const string Trash = "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
     public const string Keyboard = "M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM7 8h2v2H7V8zm0 3h2v2H7v-2zm-3-3h2v2H4V8zm0 3h2v2H4v-2zm4 5H5v-2h3v2zm7 0H9v-2h6v2zm-1-5h-2V8h2v3zm0 2h-2v-1h2v1zm3-2h-2V8h2v3zm0 2h-2v-1h2v1zm3-5h-2v2h2V8zm0 3h-2v2h2v-2zm0 5h-3v-2h3v2z";
     public const string Meter = "M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z";
+    public const string Info = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z";
     public const string More = "M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
 }

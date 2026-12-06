@@ -26,7 +26,7 @@
 | ノイズ | stock と同一の LFSR + エッジ補間ロジック (bit 単位で一致することをテストで保証) |
 
 設定場所:
-- **GUI**: File > Settings... の「DCSG sound style」(Wavetable トグル + 波形コンボボックス)。
+- **GUI**: `PC > 詳細設定 (Settings)... > サウンド`（または `Sound > 音量・パン・詳細設定...`）の「DCSG sound style」(Wavetable トグル + 波形コンボボックス)、および `Sound > DCSG (PSG) 音色スタイル`。
   settings.json (`dcsgWavetableEnabled` / `dcsgWaveform`) に永続化され起動時に自動適用される
 - **CLI**: `--wavetable [square|saw|pulse|stack]` (既定 saw)
 
@@ -60,7 +60,7 @@ YM2151) をミックスしたマスター信号**に空間系リバーブがか�
 - machine.Reset() で残響バッファもクリアされる (`SoundSystem.Reset` が effect.Reset を呼ぶ)
 
 設定場所:
-- **GUI**: File > Settings... の「Reverb」(Enable + Wet / Room size / Damping スライダー)。
+- **GUI**: `PC > 詳細設定 (Settings)... > サウンド`（または `Sound > 音量・パン・詳細設定...`）の「Reverb」(Enable + Wet / Room size / Damping スライダー)、および `Sound > マスターリバーブ (残響効果)`。
   settings.json (`reverbEnabled` / `reverbWet` / `reverbRoomSize` / `reverbDamping`) に
   永続化され起動時に自動適用される
 - **CLI**: `--reverb` (Wet 35% / Room 70% / Damping 20% で ON)

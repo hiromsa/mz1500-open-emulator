@@ -122,7 +122,7 @@ ffmpeg -hide_banner -loglevel error -y
 
 ## 録画解像度と画面エフェクト
 
-設定 (Capture タブ) で録画解像度と画面エフェクトの反映を選べる
+設定 (`録画・撮影` タブ) で録画解像度と画面エフェクトの反映を選べる
 (`FfmpegScalePercent` / `FfmpegRecordCrtFilter`)。両方とも**録画開始時に確定**
 され、録画中の設定変更は次の録画から反映される。
 
@@ -134,7 +134,7 @@ ffmpeg -hide_banner -loglevel error -y
 
 ### 画面エフェクトの反映 (`FfmpegRecordCrtFilter`)
 
-ON で録画開始したときの**画面スタイル (View メニューの ScreenFilterMode) を反映**:
+ON で録画開始したときの**画面スタイル (`Screen` メニューの ScreenFilterMode) を反映**:
 
 | 画面スタイル | 録画への反映 |
 |---|---|

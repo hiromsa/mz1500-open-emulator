@@ -1,18 +1,25 @@
 # リリース用 publish スクリプト (自己完結型: .NET ランタイム同梱)
 #
 # 使い方:
-#   powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Version 0.1.0
+#   powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Version 0.2.0-beta.2
 #
 # 出力:
 #   dist\Mz1500Emulator\                       ... publish 展開済みフォルダ (動作確認用)
 #   dist\Mz1500Emulator-vX.Y.Z-win-x64.zip     ... 配布アーカイブ (GitHub Releases に添付)
 param(
-    [string]$Version = "0.1.0"
+    [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+$propsPath = Join-Path $repoRoot "Directory.Build.props"
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    [xml]$propsXml = Get-Content $propsPath -Encoding UTF8
+    $Version = $propsXml.Project.PropertyGroup.Version.Trim()
+}
+
 $project = Join-Path $repoRoot "src\Mz1500.Gui\Mz1500.Gui.csproj"
 $distDir = Join-Path $repoRoot "dist"
 $publishDir = Join-Path $distDir "Mz1500Emulator"

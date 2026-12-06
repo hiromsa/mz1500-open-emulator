@@ -45,6 +45,9 @@ public sealed class Z80Cpu
     /// <summary>True when the CPU executed a HALT instruction.</summary>
     public bool IsHalted => processor.IsHalted;
 
+    /// <summary>Current Z80 interrupt mode (0, 1, or 2).</summary>
+    public int InterruptMode => processor.InterruptMode;
+
     /// <summary>
     /// Adds wait state clocks to the T state counters, used to emulate the
     /// video memory bus arbitration: the stalled cycles belong to the machine
@@ -96,17 +99,28 @@ public sealed class Z80Cpu
     /// <summary>Optional hook called before each instruction in <see cref="RunUntilTState"/> with the current PC.</summary>
     public Action<ushort>? BeforeInstruction { get; set; }
 
+    /// <summary>Optional debug predicate returning true to break execution right before the instruction at PC runs.</summary>
+    public Func<ushort, bool>? BreakBeforeInstruction { get; set; }
+
     /// <summary>
     /// Executes instructions until the T state counter reaches or exceeds the target.
     /// Execution can overshoot the target by at most one instruction.
     /// </summary>
     public void RunUntilTState(long targetTStates)
     {
-        if (BeforeInstruction is { } hook)
+        var hook = BeforeInstruction;
+        var breakCheck = BreakBeforeInstruction;
+        if (hook is not null || breakCheck is not null)
         {
             while (TStatesElapsed < targetTStates)
             {
-                hook(Registers.PC);
+                var pc = Registers.PC;
+                if (breakCheck?.Invoke(pc) == true)
+                {
+                    return;
+                }
+
+                hook?.Invoke(pc);
                 ExecuteNextInstruction();
             }
             return;

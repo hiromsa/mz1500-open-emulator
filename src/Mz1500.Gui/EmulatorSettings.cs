@@ -8,6 +8,13 @@ using Mz1500.Core.Video;
 
 namespace Mz1500.Gui;
 
+/// <summary>Serializable Windows key binding (Avalonia Key and PhysicalKey names).</summary>
+public sealed class HostKeyBinding
+{
+    public string KeyName { get; set; } = string.Empty;
+    public string PhysicalKeyName { get; set; } = string.Empty;
+}
+
 /// <summary>
 /// Persistent application settings stored as JSON under the per-user
 /// application data directory. Currently keeps the ROM image directory chosen
@@ -130,6 +137,11 @@ public sealed class EmulatorSettings
 
     /// <summary>When true, dropping or passing a .mzt file mounts it on Cassette Tape instead of Quick Disk.</summary>
     public bool MztDropToTape { get; set; }
+
+    // --- keyboard input options -----------------------------------------------
+
+    /// <summary>Per-special-key custom Windows bindings keyed by MZ-1500 virtual key code.</summary>
+    public Dictionary<int, HostKeyBinding> SpecialKeyOverrides { get; set; } = [];
 
     // --- joystick options -----------------------------------------------------
 
@@ -309,6 +321,12 @@ public sealed class EmulatorSettings
                 TapeAutoKeyEnabled = stored.TapeAutoKeyEnabled;
                 TapeFastLoad = stored.TapeFastLoad;
                 MztDropToTape = stored.MztDropToTape;
+                SpecialKeyOverrides = stored.SpecialKeyOverrides is not null
+                    ? new Dictionary<int, HostKeyBinding>(
+                        stored.SpecialKeyOverrides.Where(kv =>
+                            kv.Value is not null
+                            && Enum.TryParse<Avalonia.Input.Key>(kv.Value.KeyName, out _)))
+                    : [];
                 JoystickPort1Device = Math.Clamp(stored.JoystickPort1Device, 0, 2);
                 JoystickPort2Device = Math.Clamp(stored.JoystickPort2Device, 0, 1);
                 JoystickRapidFire = stored.JoystickRapidFire;

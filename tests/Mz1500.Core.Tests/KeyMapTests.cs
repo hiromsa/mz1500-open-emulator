@@ -78,4 +78,16 @@ public class KeyMapTests
         Assert.Equal(0xBC, Mz1500.Gui.KeyMap.CharToVirtualKey(','));
         Assert.Null(Mz1500.Gui.KeyMap.CharToVirtualKey('あ'));
     }
+
+    [Fact]
+    public void ScalePresetGestures_ParseToDigitKeysNotControlKeys()
+    {
+        for (var i = 1; i <= 8; i++)
+        {
+            var gesture = KeyGesture.Parse($"Ctrl+D{i}");
+            var expectedKey = Enum.Parse<Key>($"D{i}");
+            Assert.Equal(KeyModifiers.Control, gesture.KeyModifiers);
+            Assert.Equal(expectedKey, gesture.Key);
+        }
+    }
 }

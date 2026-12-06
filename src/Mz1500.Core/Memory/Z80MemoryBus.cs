@@ -21,6 +21,9 @@ public sealed class Z80MemoryBus(Mz1500Memory memory, params IMemoryMappedDevice
     /// </summary>
     public Action<int>? MemoryAccessHook { get; set; }
 
+    /// <summary>Optional debug watch hook receiving (address, isWrite, writtenValue).</summary>
+    public Action<int, bool, byte>? DebugAccessHook { get; set; }
+
     public int Size => 0x10000;
 
     public byte this[int address]
@@ -29,17 +32,17 @@ public sealed class Z80MemoryBus(Mz1500Memory memory, params IMemoryMappedDevice
         {
             address &= 0xFFFF;
             MemoryAccessHook?.Invoke(address);
-            if (IsMmioEnabled && IsMmioAddress(address))
-            {
-                return DispatchRead(address);
-            }
-
-            return memory.Read(address);
+            var value = IsMmioEnabled && IsMmioAddress(address)
+                ? DispatchRead(address)
+                : memory.Read(address);
+            DebugAccessHook?.Invoke(address, false, value);
+            return value;
         }
         set
         {
             address &= 0xFFFF;
             MemoryAccessHook?.Invoke(address);
+            DebugAccessHook?.Invoke(address, true, value);
             if (IsMmioEnabled && IsMmioAddress(address))
             {
                 DispatchWrite(address, value);

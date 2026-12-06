@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Mz1500.Gui"
         x:Class="Mz1500.Gui.MainWindow"
-        Title="MZ-1500 Emulator"
+        Title="MZ-1500 Open Emulator"
         Icon="/Assets/app.ico"
         Width="940" Height="580"
         MinWidth="160" MinHeight="160"
@@ -29,10 +29,10 @@
                 </Style>
             </Menu.Styles>
 
-            <!-- 1. Machine (MZ標準) -->
-            <MenuItem ToolTip.Tip="Machine — エミュレータ本体・リセット・設定 (MZ-1500 標準)">
+            <!-- 1. PC (MZ標準) -->
+            <MenuItem ToolTip.Tip="PC — エミュレータ本体・リセット・設定 (MZ-1500 標準)">
                 <MenuItem.Header>
-                    <local:TopMenuTitle Title="_Machine" IconPath="{x:Static local:MenuIcons.Machine}" Category="Standard"/>
+                    <local:TopMenuTitle Title="_PC" IconPath="{x:Static local:MenuIcons.Machine}" Category="Standard"/>
                 </MenuItem.Header>
                 <MenuItem x:Name="PauseMenuItem" InputGesture="Ctrl+P" IsChecked="False" ToggleType="CheckBox" Click="OnPauseClick">
                     <MenuItem.Header>
@@ -65,6 +65,14 @@
                     </MenuItem.Header>
                 </MenuItem>
                 <Separator/>
+                <MenuItem Click="OnAboutClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Info}" Category="Standard"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="バージョン情報 (_About)..." Category="Standard"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <MenuItem Click="OnExitClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.PowerExit}" Category="Standard"/>
@@ -75,11 +83,11 @@
                 </MenuItem>
             </MenuItem>
 
-            <!-- 2. Hardware (MZ拡張) -->
+            <!-- 2. Device (MZ拡張) -->
             <MenuItem x:Name="HardwareMenu" SubmenuOpened="OnHardwareMenuOpened"
-                      ToolTip.Tip="接続可能な拡張ハードウェアの ON/OFF (MZ-1500 拡張機能)">
+                      ToolTip.Tip="接続可能な拡張デバイス・ボードの ON/OFF (MZ-1500 拡張機能)">
                 <MenuItem.Header>
-                    <local:TopMenuTitle Title="_Hardware" IconPath="{x:Static local:MenuIcons.Hardware}" Category="Expansion"/>
+                    <local:TopMenuTitle Title="_Device" IconPath="{x:Static local:MenuIcons.Hardware}" Category="Expansion"/>
                 </MenuItem.Header>
                 <MenuItem x:Name="HwOpmMenuItem" ToggleType="CheckBox" Click="OnToggleOpmHardwareClick"
                           ToolTip.Tip="ぽよこまだんな氏 開発の MZ-1500 用 FM音源ボード (YM2151 / OPM)">
@@ -380,7 +388,7 @@
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Keyboard}" Category="Standard"/>
                     </MenuItem.Icon>
                     <MenuItem.Header>
-                        <local:MenuHeaderLabel Text="キーボード割り当てガイド..." Category="Standard"/>
+                        <local:MenuHeaderLabel Text="特殊キー割り当て &amp; ヘルプ..." Category="Standard"/>
                     </MenuItem.Header>
                 </MenuItem>
                 <MenuItem InputGesture="Ctrl+K" Click="OnOpenSoftwareKeyboardClick">
@@ -479,7 +487,7 @@
                 <MenuItem.Header>
                     <local:TopMenuTitle Title="S_creen" IconPath="{x:Static local:MenuIcons.Screen}" Category="Standard"/>
                 </MenuItem.Header>
-                <MenuItem InputGesture="Ctrl+1" Click="OnScale100Click">
+                <MenuItem InputGesture="Ctrl+D1" Tag="1" Click="OnScalePresetClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
                     </MenuItem.Icon>
@@ -487,7 +495,7 @@
                         <local:MenuHeaderLabel Text="等倍 _100% (320×200)" Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
-                <MenuItem InputGesture="Ctrl+2" Click="OnScale200Click">
+                <MenuItem InputGesture="Ctrl+D2" Tag="2" Click="OnScalePresetClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
                     </MenuItem.Icon>
@@ -495,12 +503,52 @@
                         <local:MenuHeaderLabel Text="2倍 _200% (640×400)" Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
-                <MenuItem InputGesture="Ctrl+3" Click="OnScale300Click">
+                <MenuItem InputGesture="Ctrl+D3" Tag="3" Click="OnScalePresetClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
                     </MenuItem.Icon>
                     <MenuItem.Header>
                         <local:MenuHeaderLabel Text="3倍 _300% (960×600)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+D4" Tag="4" Click="OnScalePresetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="4倍 _400% (1280×800)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+D5" Tag="5" Click="OnScalePresetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="5倍 _500% (1600×1000)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+D6" Tag="6" Click="OnScalePresetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="6倍 _600% (1920×1200)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+D7" Tag="7" Click="OnScalePresetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="7倍 _700% (2240×1400)" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem InputGesture="Ctrl+D8" Tag="8" Click="OnScalePresetClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Screen}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="8倍 _800% (2560×1600)" Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
                 <Separator/>
@@ -725,6 +773,46 @@
                     </MenuItem.Icon>
                     <MenuItem.Header>
                         <local:MenuHeaderLabel Text="保存フォルダを開く" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+            </MenuItem>
+
+            <!-- 11. Debug (独自機能) -->
+            <MenuItem ToolTip.Tip="Z80 CPU・メモリ・サウンド・PCG 統合デバッガ">
+                <MenuItem.Header>
+                    <local:TopMenuTitle Title="De_bug" IconPath="{x:Static local:MenuIcons.Meter}" Category="Emulator"/>
+                </MenuItem.Header>
+                <MenuItem InputGesture="Ctrl+Shift+D" Click="OnOpenDebuggerClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Meter}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="統合デバッガ (_Debugger)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnSoundMonitorClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Sound}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="サウンドモニター (_Sound Monitor)..." Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem InputGesture="Ctrl+P" Click="OnTogglePauseFromDebugClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Pause}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="一時停止 / 再開" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem Click="OnStepFrameClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.FastForward}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="1フレーム進める" Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
             </MenuItem>

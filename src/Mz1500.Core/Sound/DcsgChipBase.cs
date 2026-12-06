@@ -176,6 +176,9 @@ public abstract class DcsgChipBase : ISoundChip
     /// <summary>Current attenuation (0 = loudest, 15 = silent) of a channel (0-3).</summary>
     public int GetAttenuation(int channel) => Registers[channel * 2 + 1];
 
+    /// <summary>Raw register value (0-7: tone/attenuation/noise) for debugger inspection.</summary>
+    public int GetRegisterValue(int index) => Registers[index & 7];
+
     protected virtual void UpdateTonePeriod(int channel)
     {
         var period = Registers[channel * 2];

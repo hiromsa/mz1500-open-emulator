@@ -7,18 +7,19 @@
 - 配布形態: ZIP アーカイブを **GitHub Releases** に添付
 - ROM イメージ (IPL/FONT/EXT) は著作権の関係で**同梱しない**。
   ユーザーが実機から吸い出した ROM を exe と同じ場所の `rom\` フォルダに置くか、
-  初回起動時のフォルダ選択 / File > Select ROM Folder... で指定する
+  初回起動時のフォルダ選択 / `PC > ROM フォルダを選択...`（または `PC > 詳細設定 (Settings)... > システム`）で指定する
   (選択先は `%APPDATA%\Mz1500Emulator\settings.json` に永続化、`RomLocator` で解決)
 - トリミング (PublishTrimmed) / AOT は**使用しない** (Avalonia のリフレクション使用に
   よる動作不具合リスクを避ける)
 - PublishReadyToRun (R2R) を有効化 (起動・実行性能優先、サイズ増は許容)
-- バージョン番号は `Mz1500.Gui.csproj` の `<Version>` で管理
-  (スクリプトの `-p:Version=` が上書きする。タグは `vX.Y.Z` 形式)
+- バージョン番号はリポジトリ直下の `Directory.Build.props` の `<Version>` 1か所で一元管理
+  （ベータ開発中は `0.2.0-beta.1` → `0.2.0-beta.2`、正式版は `0.2.0` と更新。タグは `v<Version>` 形式）
 
 ## ビルド方法
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Version 0.1.0
+# Directory.Build.props のバージョンを自動使用
+powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1
 ```
 
 スクリプトの内容:
@@ -81,7 +82,7 @@ GitHub REST API を直接呼び出して同等の操作ができます。
 - 必要要件: Windows 10/11 64bit、追加インストール不要 (ランタイム同梱)
 - **ROM イメージは同梱されていない**旨と、実機からの吸い出しについて
 - 使い方: 解凍 → `rom\` へ ROM 配置 (または初回起動時にフォルダ選択) →
-  `Mz1500.Gui.exe` 実行 → QD/File メニューから .qdf/.mzt を挿入
+  `Mz1500.Gui.exe` 実行 → QD / FD / Tape メニューから .qdf / .d88 / .mzt を挿入
 
 ## 既知の留意事項
 
