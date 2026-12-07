@@ -206,6 +206,13 @@
                                     <Slider x:Name="Ym2151Slider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
                                     <TextBlock x:Name="Ym2151Value" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                    <TextBlock Text="Tape" VerticalAlignment="Center" Width="72"
+                                               ToolTip.Tip="カセットテープ (CMT) 等倍速再生時のモニタ音量（高速ターボロード中は無音）"/>
+                                    <Slider x:Name="TapeVolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="TapeVolumeValue" Grid.Column="2" Width="44" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
                             </StackPanel>
                         </Border>
 

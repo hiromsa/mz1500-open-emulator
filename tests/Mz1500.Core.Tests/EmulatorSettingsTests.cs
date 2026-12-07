@@ -89,6 +89,7 @@ public class EmulatorSettingsTests
                 Dcsg1Pan = 1,
                 Dcsg2Pan = 3,
                 BeepVolume = 0.5,
+                TapeVolume = 0.35,
                 Ym2151Volume = 0.9,
                 DcsgWavetableEnabled = true,
                 DcsgWaveform = Core.Sound.DcsgWaveform.PulseTriangle,
@@ -160,6 +161,7 @@ public class EmulatorSettingsTests
             Assert.Equal(1, loaded.Dcsg1Pan);
             Assert.Equal(3, loaded.Dcsg2Pan);
             Assert.Equal(0.5, loaded.BeepVolume, precision: 2);
+            Assert.Equal(0.35, loaded.TapeVolume, precision: 2);
             Assert.Equal(0.9, loaded.Ym2151Volume, precision: 2);
             Assert.True(loaded.DcsgWavetableEnabled);
             Assert.Equal(Core.Sound.DcsgWaveform.PulseTriangle, loaded.DcsgWaveform);

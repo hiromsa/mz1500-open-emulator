@@ -33,6 +33,19 @@ public sealed class SoundSystem
     private int storedPairs;
     private long droppedSamples;
     private volatile float masterVolume = 1f;
+    private volatile bool suppressSynthesis;
+    private bool wasSuppressed;
+
+    /// <summary>
+    /// When true, <see cref="AdvanceTo"/> advances the sample timeline without
+    /// running chip/effect synthesis (used during fast-forward tape/QD loading
+    /// when audio is discarded, keeping CPU/timer/media timing exact).
+    /// </summary>
+    public bool SuppressSynthesis
+    {
+        get => suppressSynthesis;
+        set => suppressSynthesis = value;
+    }
 
     /// <summary>
     /// Master output volume as a linear gain (1.0 = full level, 0 = silent),
@@ -83,6 +96,7 @@ public sealed class SoundSystem
 
         droppedSamples = 0;
         samplesGenerated = 0;
+        wasSuppressed = false;
         mixer.Reset();
         foreach (var effect in effects)
         {
@@ -138,6 +152,23 @@ public sealed class SoundSystem
     public void AdvanceTo(long tState)
     {
         var targetCount = (long)Math.Floor(tState / tStatesPerSample + 1e-9);
+        if (suppressSynthesis)
+        {
+            if (targetCount > samplesGenerated)
+            {
+                samplesGenerated = targetCount;
+            }
+
+            wasSuppressed = true;
+            return;
+        }
+
+        if (wasSuppressed)
+        {
+            wasSuppressed = false;
+            mixer.ResyncToTime(tState);
+        }
+
         while (samplesGenerated < targetCount)
         {
             var batch = (int)Math.Min(MaxBatchSamples, targetCount - samplesGenerated);

@@ -85,6 +85,9 @@ public sealed class Mz1500Machine
     /// <summary>BEEP source: 8253 channel 0 output gated by 8255 port C bit 0.</summary>
     public Pcm1Bit Beep { get; }
 
+    /// <summary>CMT (data recorder EAR) audio monitor source, mixed at modest volume.</summary>
+    public Pcm1Bit TapeAudio { get; }
+
     /// <summary>Optional YM2151 (OPM) FM sound board (I/O ports 0708h/0709h).</summary>
     public Ym2151 Opm { get; }
 
@@ -183,11 +186,18 @@ public sealed class Mz1500Machine
         Beep = new Pcm1Bit(
             HardwareConstants.CpuClockHz,
             staticThresholdTStates: 2 * HardwareConstants.TStatesPerFrame);
+        TapeAudio = new Pcm1Bit(
+            HardwareConstants.CpuClockHz,
+            peakAmplitude: 4000,
+            staticThresholdTStates: 2 * HardwareConstants.TStatesPerFrame);
+        TapeAudio.LeftGain = 0.20;
+        TapeAudio.RightGain = 0.20;
         Opm = new Ym2151(HardwareConstants.CpuClockHz);
         Mixer = new SoundMixer();
         Mixer.Add(PsgLeft);
         Mixer.Add(PsgRight);
         Mixer.Add(Beep);
+        Mixer.Add(TapeAudio);
         Mixer.Add(Opm);
         Sound = new SoundSystem(Mixer, HardwareConstants.CpuClockHz);
 
@@ -218,7 +228,14 @@ public sealed class Mz1500Machine
         // which is reported on bit 4; the played back EAR signal drives bit 5.
         DataRecorder = new DataRecorder(HardwareConstants.CpuClockHz);
         DataRecorder.RemoteChanged += Ppi.SetMotorRemote;
-        DataRecorder.EarChanged += Ppi.SetEar;
+        DataRecorder.EarChanged += ear =>
+        {
+            Ppi.SetEar(ear);
+            if (!Sound.SuppressSynthesis)
+            {
+                TapeAudio.SetSignal(ear, Cpu?.TStatesElapsed ?? 0);
+            }
+        };
 
         RamFile = new RamFileBoard(() => (byte)Cpu!.Registers.B);
 
@@ -688,6 +705,7 @@ public sealed class Mz1500Machine
         }
 
         Beep.SetMonitorMuted(!IsSwitchAudible(beepSwitch, anySolo));
+        TapeAudio.SetMonitorMuted(anySolo);
 
         for (var ch = 0; ch < opmSwitches.Length; ch++)
         {
@@ -723,6 +741,14 @@ public sealed class Mz1500Machine
     {
         Beep.LeftGain = volume;
         Beep.RightGain = volume;
+    }
+
+    /// <summary>Sets the cassette tape (CMT) audio monitor volume as a linear gain (1.0 = full level).</summary>
+    public void SetTapeVolume(double volume)
+    {
+        var clamped = Math.Clamp(volume, 0.0, 1.0);
+        TapeAudio.LeftGain = clamped;
+        TapeAudio.RightGain = clamped;
     }
 
     /// <summary>Sets the YM2151 (OPM) output volume as a linear gain (1.0 = full level).</summary>

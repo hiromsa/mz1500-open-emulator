@@ -93,6 +93,27 @@ public sealed class Pcm1Bit(
         SignalChanges++;
     }
 
+    /// <summary>
+    /// Fast-forwards the internal sample timeline without synthesizing intermediate
+    /// samples (used when audio synthesis is suppressed during fast-forward).
+    /// </summary>
+    public void SkipTo(double tState)
+    {
+        if (tStatesPerSample > 0)
+        {
+            samplesRendered = (long)Math.Floor(tState / tStatesPerSample + 1e-9);
+        }
+
+        integratedT = tState;
+        positiveT = negativeT = 0;
+        lastSignalChangeT = double.NegativeInfinity;
+        lastLevelLeft = lastLevelRight = 0;
+        prevDcInputLeft = prevDcOutputLeft = 0;
+        prevDcInputRight = prevDcOutputRight = 0;
+        lpfLeft = lpfRight = 0;
+        monitorLevel = 0f;
+    }
+
     public void Reset()
     {
         samplesRendered = 0;

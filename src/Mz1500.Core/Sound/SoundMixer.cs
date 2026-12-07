@@ -33,6 +33,18 @@ public sealed class SoundMixer
         }
     }
 
+    /// <summary>Resyncs time-indexed chips (such as 1-bit PCM) after skipping synthesis.</summary>
+    public void ResyncToTime(double tState)
+    {
+        foreach (var chip in chips)
+        {
+            if (chip is Pcm1Bit pcm)
+            {
+                pcm.SkipTo(tState);
+            }
+        }
+    }
+
     /// <summary>Clears the buffer and renders sampleCount stereo samples of all chips into it.</summary>
     public void Mix(Span<int> buffer, int sampleCount)
     {

@@ -253,29 +253,58 @@ public sealed class EmulatorRunner : IDisposable
                 continue;
             }
 
+            var batchCount = 0;
             lock (gate)
             {
                 BeforeFrame?.Invoke(FrameVersion);
-                Machine.RunFrame();
                 if (fastForward)
                 {
-                    // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
-                    Machine.Sound.ClearOutputBuffer();
-                }
+                    Machine.Sound.SuppressSynthesis = true;
+                    try
+                    {
+                        var batchStart = stopwatch.Elapsed.TotalSeconds;
+                        do
+                        {
+                            Machine.RunFrame();
+                            batchCount++;
+                            if (Machine.Debugger.DidBreak)
+                            {
+                                paused = true;
+                                break;
+                            }
+                        }
+                        while (batchCount < 64 &&
+                               running && !disposed && !paused &&
+                               stopwatch.Elapsed.TotalSeconds - batchStart < 0.015 &&
+                               FastForwardCondition?.Invoke() == true);
 
-                if (Machine.Debugger.DidBreak)
-                {
-                    paused = true;
+                        // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
+                        Machine.Sound.ClearOutputBuffer();
+                    }
+                    finally
+                    {
+                        Machine.Sound.SuppressSynthesis = false;
+                    }
                 }
                 else
+                {
+                    Machine.RunFrame();
+                    batchCount = 1;
+                    if (Machine.Debugger.DidBreak)
+                    {
+                        paused = true;
+                    }
+                }
+
+                if (!paused)
                 {
                     Rewind.OnFrameExecuted(Machine);
                 }
             }
 
             FrameExecuted?.Invoke();
-            FrameVersion++;
-            fpsWindowFrames++;
+            FrameVersion += batchCount;
+            fpsWindowFrames += batchCount;
             var elapsed = stopwatch.Elapsed.TotalSeconds - fpsWindowStart;
             if (elapsed >= 0.5)
             {
@@ -284,7 +313,7 @@ public sealed class EmulatorRunner : IDisposable
                 fpsWindowFrames = 0;
             }
 
-            nextFrameTime = fastForward ? now : nextFrameTime + framePeriod;
+            nextFrameTime = fastForward ? stopwatch.Elapsed.TotalSeconds : nextFrameTime + framePeriod;
             if (nextFrameTime < now - 0.25)
             {
                 // the emulation fell behind (paused debugger, heavy load):

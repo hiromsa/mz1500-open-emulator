@@ -132,4 +132,35 @@ public class SoundSystemTests
         var (_, _, direct) = RenderOneSecond(null);
         Assert.Equal(direct, bypassed);
     }
+
+    [Fact]
+    public void SuppressSynthesis_SkipsOutputWhileKeepingPcmTimelineAligned()
+    {
+        var mixer = new SoundMixer();
+        var psg = new Sn76489An(HardwareConstants.CpuClockHz);
+        var beep = new Pcm1Bit(HardwareConstants.CpuClockHz, dcCutHz: 0, speakerLpfHz: 0);
+        mixer.Add(psg);
+        mixer.Add(beep);
+        var sound = new SoundSystem(mixer, HardwareConstants.CpuClockHz, 48000);
+        sound.Reset();
+
+        // Advance 10 frames with synthesis suppressed.
+        sound.SuppressSynthesis = true;
+        var suppressedEndT = HardwareConstants.TStatesPerFrame * 10L;
+        sound.AdvanceTo(suppressedEndT);
+        Assert.Equal(0, sound.AvailableSamples);
+
+        // Resume normal synthesis and generate 2 frames of a tone.
+        sound.SuppressSynthesis = false;
+        psg.WriteData(0x8E);
+        psg.WriteData(0x0F);
+        psg.WriteData(0x90);
+        beep.SetSignal(true, suppressedEndT + 1000);
+        sound.AdvanceTo(suppressedEndT + HardwareConstants.TStatesPerFrame * 2L);
+
+        var buf = new float[16000];
+        var read = sound.Read(buf);
+        Assert.InRange(read / 2, 1500, 1700); // ~2 frames (33.3 ms @ 48 kHz = ~1600 pairs)
+        Assert.True(buf[..read].Select(Math.Abs).Max() > 0.1f);
+    }
 }

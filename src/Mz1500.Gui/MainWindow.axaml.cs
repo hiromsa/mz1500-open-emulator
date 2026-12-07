@@ -1428,6 +1428,7 @@ public partial class MainWindow : Window
 
             machine.SetBeepVolume(settings.BeepVolume);
             machine.SetYm2151Volume(settings.Ym2151Volume);
+            machine.SetTapeVolume(settings.TapeVolume);
             machine.DcsgWaveform = settings.DcsgWaveform;
             machine.DcsgWavetableEnabled = settings.DcsgWavetableEnabled;
             machine.SetReverbMix(settings.ReverbWet);

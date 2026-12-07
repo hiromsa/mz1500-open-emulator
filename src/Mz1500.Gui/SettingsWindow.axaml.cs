@@ -106,6 +106,7 @@ public partial class SettingsWindow : Window
         Dcsg2PanSlider.Value = settings.Dcsg2Pan - 2;
         BeepSlider.Value = settings.BeepVolume * 100;
         Ym2151Slider.Value = settings.Ym2151Volume * 100;
+        TapeVolumeSlider.Value = settings.TapeVolume * 100;
 
         // Sound - Style & Reverb
         DcsgWavetableCheckBox.IsChecked = settings.DcsgWavetableEnabled;
@@ -403,6 +404,7 @@ public partial class SettingsWindow : Window
         var dcsg2 = Dcsg2Slider.Value / 100;
         var beep = BeepSlider.Value / 100;
         var opm = Ym2151Slider.Value / 100;
+        var tape = TapeVolumeSlider.Value / 100;
 
         runner.Invoke(() =>
         {
@@ -411,6 +413,7 @@ public partial class SettingsWindow : Window
             machine.SetDcsgVolume(1, dcsg2);
             machine.SetBeepVolume(beep);
             machine.SetYm2151Volume(opm);
+            machine.SetTapeVolume(tape);
         });
 
         settings.MasterVolume = master;
@@ -418,6 +421,7 @@ public partial class SettingsWindow : Window
         settings.Dcsg2Volume = dcsg2;
         settings.BeepVolume = beep;
         settings.Ym2151Volume = opm;
+        settings.TapeVolume = tape;
         settings.Save();
     }
 
@@ -557,6 +561,7 @@ public partial class SettingsWindow : Window
         Dcsg2Value.Text = $"{Dcsg2Slider.Value:F0}%";
         BeepValue.Text = $"{BeepSlider.Value:F0}%";
         Ym2151Value.Text = $"{Ym2151Slider.Value:F0}%";
+        TapeVolumeValue.Text = $"{TapeVolumeSlider.Value:F0}%";
     }
 
     // --- Media tab handlers --------------------------------------------------

@@ -233,4 +233,41 @@ public class SoundVolumeTests
         machine.SetMasterVolume(0.5);
         Assert.Equal(0.5f, machine.Sound.MasterVolume);
     }
+
+    [Fact]
+    public void Machine_TapeAudio_ProducesAudiblePlaybackAndScalesWithTapeVolume()
+    {
+        var header = new byte[128];
+        header[0] = 0x01;
+        System.Text.Encoding.ASCII.GetBytes("TAPE\r").CopyTo(header, 1);
+        header[0x12] = 0x10;
+        header[0x15] = 0x12;
+        header[0x17] = 0x12;
+        var mzt = new byte[128 + 16];
+        header.CopyTo(mzt, 0);
+
+        float MeasureTapePeak(double volume)
+        {
+            var machine = new Mz1500Machine();
+            machine.SetTapeVolume(volume);
+            machine.DataRecorder.OpenTape(mzt);
+            machine.DataRecorder.SetRemote(true);
+            for (var f = 0; f < 100; f++)
+            {
+                machine.RunFrame();
+            }
+
+            var buf = new float[200_000];
+            var read = machine.Sound.Read(buf);
+            return read > 0 ? buf[..read].Select(Math.Abs).Max() : 0f;
+        }
+
+        var mutedPeak = MeasureTapePeak(0.0);
+        var modestPeak = MeasureTapePeak(0.20);
+        var loudPeak = MeasureTapePeak(0.80);
+
+        Assert.Equal(0f, mutedPeak);
+        Assert.True(modestPeak > 0.005f);
+        Assert.True(loudPeak > modestPeak * 2.5f);
+    }
 }

@@ -95,6 +95,9 @@ public sealed class EmulatorSettings
     /// <summary>Volume of the BEEP (1 bit PCM speaker) (0-1).</summary>
     public double BeepVolume { get; set; } = 1.0;
 
+    /// <summary>Volume of the cassette tape (CMT) audio monitor (0-1).</summary>
+    public double TapeVolume { get; set; } = 0.20;
+
     /// <summary>Monitor switch of the BEEP speaker (0 = on, 1 = solo, 2 = mute).</summary>
     public int BeepSwitch { get; set; }
 
@@ -338,6 +341,7 @@ public sealed class EmulatorSettings
                 }
 
                 BeepVolume = Math.Clamp(stored.BeepVolume, 0.0, 1.0);
+                TapeVolume = Math.Clamp(stored.TapeVolume, 0.0, 1.0);
                 BeepSwitch = Math.Clamp(stored.BeepSwitch, 0, 2);
                 Ym2151Volume = Math.Clamp(stored.Ym2151Volume, 0.0, 1.0);
                 if (stored.Ym2151Switches is { Length: 8 } opmSwitches)
