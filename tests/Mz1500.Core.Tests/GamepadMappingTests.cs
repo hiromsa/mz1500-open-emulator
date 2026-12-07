@@ -859,4 +859,24 @@ public class GamepadMappingTests
             }
         }
     }
+
+    [Fact]
+    public void MainWindow_IsMonitorRomExecuting_DetectsIplAndExtMonitorStates()
+    {
+        var machine = new Mz1500Machine();
+        machine.Reset(); // MonitorLow + MonitorHigh active
+
+        machine.Cpu.Registers.PC = 0x0468; // IPL GETKY loop (open-monitor boot menu)
+        Assert.True(MainWindow.IsMonitorRomExecuting(machine));
+
+        machine.Cpu.Registers.PC = 0xF727; // EXT boot menu
+        Assert.True(MainWindow.IsMonitorRomExecuting(machine));
+
+        machine.Cpu.Registers.PC = 0x1200; // Running RAM program
+        Assert.False(MainWindow.IsMonitorRomExecuting(machine));
+
+        machine.Memory.WriteControlPort(0xE0, 0); // Map 0000h-0FFFh to RAM
+        machine.Cpu.Registers.PC = 0x0468;
+        Assert.False(MainWindow.IsMonitorRomExecuting(machine));
+    }
 }

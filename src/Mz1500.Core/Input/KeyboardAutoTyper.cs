@@ -18,8 +18,10 @@ public sealed class KeyboardAutoTyper
     private readonly KeyboardMatrix keyboard;
     private readonly Queue<int> pendingKeys = new();
     private int pressedKey; // virtual key code of the currently held key (0 = none)
+    private int activePressFrames = PressFrames;
     private int framesUntilRelease;
     private int framesUntilNextPress;
+    private Action? onSequenceStart;
 
     public KeyboardAutoTyper(KeyboardMatrix keyboard) => this.keyboard = keyboard;
 
@@ -30,9 +32,16 @@ public sealed class KeyboardAutoTyper
     public bool IsTyping => PendingKeyCount > 0;
 
     /// <summary>Starts typing the given virtual keys (cancels any running sequence).</summary>
-    public void TypeKeys(IEnumerable<int> virtualKeys)
+    public void TypeKeys(
+        IEnumerable<int> virtualKeys,
+        int delayFrames = 0,
+        int pressFrames = PressFrames,
+        Action? onSequenceStart = null)
     {
         Cancel();
+        framesUntilNextPress = Math.Max(0, delayFrames);
+        activePressFrames = Math.Max(1, pressFrames);
+        this.onSequenceStart = onSequenceStart;
         foreach (var key in virtualKeys)
         {
             if (key > 0 && key < 256)
@@ -46,6 +55,7 @@ public sealed class KeyboardAutoTyper
     public void Cancel()
     {
         pendingKeys.Clear();
+        onSequenceStart = null;
         framesUntilNextPress = 0;
         framesUntilRelease = 0;
         if (pressedKey != 0)
@@ -78,9 +88,12 @@ public sealed class KeyboardAutoTyper
 
         if (pendingKeys.Count > 0)
         {
+            var startCallback = onSequenceStart;
+            onSequenceStart = null;
+            startCallback?.Invoke();
             pressedKey = pendingKeys.Dequeue();
             keyboard.SetKey(pressedKey, true);
-            framesUntilRelease = PressFrames;
+            framesUntilRelease = activePressFrames;
         }
     }
 

@@ -263,6 +263,8 @@ public sealed class EmulatorRunner : IDisposable
                     try
                     {
                         var batchStart = stopwatch.Elapsed.TotalSeconds;
+                        var startTapePos = Machine.DataRecorder.TapePosition;
+                        var tapeWasActive = Machine.DataRecorder.IsRemote && Machine.DataRecorder.IsPlaying;
                         do
                         {
                             Machine.RunFrame();
@@ -278,8 +280,25 @@ public sealed class EmulatorRunner : IDisposable
                                stopwatch.Elapsed.TotalSeconds - batchStart < 0.015 &&
                                FastForwardCondition?.Invoke() == true);
 
-                        // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
-                        Machine.Sound.ClearOutputBuffer();
+                        var batchDuration = Math.Clamp(stopwatch.Elapsed.TotalSeconds - batchStart, 0.002, 0.030);
+                        if (tapeWasActive &&
+                            Machine.TapeAudio.LeftGain > 0.0 &&
+                            !Machine.TapeAudio.IsMonitorMuted &&
+                            Machine.DataRecorder.TapePosition > startTapePos)
+                        {
+                            var pairs = (int)Math.Round(Machine.Sound.SampleRate * batchDuration);
+                            Machine.Sound.PushTapeTurboMonitorAudio(
+                                Machine.DataRecorder.WaveformSpan,
+                                startTapePos,
+                                Machine.DataRecorder.TapePosition,
+                                pairs,
+                                (float)Machine.TapeAudio.LeftGain);
+                        }
+                        else
+                        {
+                            // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
+                            Machine.Sound.ClearOutputBuffer();
+                        }
                     }
                     finally
                     {

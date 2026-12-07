@@ -103,4 +103,31 @@ public class KeyboardAutoTyperTests
         machine.Reset();
         Assert.False(machine.AutoKey.IsTyping);
     }
+
+    [Fact]
+    public void TypeKeys_SupportsInitialDelayAndCustomHoldFrames()
+    {
+        var keyboard = new KeyboardMatrix();
+        keyboard.Reset();
+        var typer = new KeyboardAutoTyper(keyboard);
+        typer.TypeKeys([KeyQ], delayFrames: 2, pressFrames: 5);
+
+        // Wait 2 delay frames
+        typer.AdvanceFrame();
+        Assert.Equal(0xFF, PortData(keyboard, 2));
+        typer.AdvanceFrame();
+        Assert.Equal(0xFF, PortData(keyboard, 2));
+
+        // Held for 5 frames
+        for (var i = 0; i < 5; i++)
+        {
+            typer.AdvanceFrame();
+            Assert.Equal(0xFF & ~(1 << 7), PortData(keyboard, 2));
+        }
+
+        // Released on 6th frame after press started
+        typer.AdvanceFrame();
+        Assert.Equal(0xFF, PortData(keyboard, 2));
+        Assert.False(typer.IsTyping);
+    }
 }

@@ -1726,11 +1726,13 @@ public partial class MainWindow : Window
                 runner.Invoke(() =>
                 {
                     machine.DataRecorder.OpenTape(bytes, writeBackPath);
-                    if (autoKey && machine.Cpu.Registers.PC >= 0xE800)
+                    if (autoKey && IsMonitorRomExecuting(machine))
                     {
                         if (KeyMap.CharToVirtualKey('C') is { } keyC)
                         {
-                            machine.AutoKey.TypeKeys([keyC]);
+                            var delayFrames = machine.FrameCount < 260 ? (int)(260 - machine.FrameCount) : 0;
+                            Action? rewindAtMenu = delayFrames > 0 ? machine.DataRecorder.Rewind : null;
+                            machine.AutoKey.TypeKeys([keyC], delayFrames: delayFrames, pressFrames: 8, onSequenceStart: rewindAtMenu);
                         }
                     }
                 });
@@ -2016,11 +2018,13 @@ public partial class MainWindow : Window
         runner.Invoke(() =>
         {
             machine.DataRecorder.OpenTape(path);
-            if (autoKey && machine.Cpu.Registers.PC >= 0xE800)
+            if (autoKey && IsMonitorRomExecuting(machine))
             {
                 if (KeyMap.CharToVirtualKey('C') is { } keyC)
                 {
-                    machine.AutoKey.TypeKeys([keyC]);
+                    var delayFrames = machine.FrameCount < 260 ? (int)(260 - machine.FrameCount) : 0;
+                    Action? rewindAtMenu = delayFrames > 0 ? machine.DataRecorder.Rewind : null;
+                    machine.AutoKey.TypeKeys([keyC], delayFrames: delayFrames, pressFrames: 8, onSequenceStart: rewindAtMenu);
                 }
             }
         });
@@ -2029,6 +2033,19 @@ public partial class MainWindow : Window
         mediaLibraryWindow?.RefreshActiveHighlights();
         RefreshStateMenus();
         StatusText.Text = $"Tape inserted: {Path.GetFileName(path)}";
+    }
+
+    /// <summary>
+    /// True while the CPU is executing inside either IPL ROM (0000h-0FFFh) or
+    /// EXT ROM (E800h-FFFFh) — e.g. waiting on the boot menu regardless of which
+    /// monitor ROM handles GETKY polling.
+    /// </summary>
+    internal static bool IsMonitorRomExecuting(Mz1500Machine machine)
+    {
+        var pc = (ushort)machine.Cpu.Registers.PC;
+        var banks = machine.Memory.Banks;
+        return (pc < 0x1000 && (banks & Mz1500.Core.Memory.MemoryBankFlags.MonitorLow) != 0)
+            || (pc >= 0xE800 && (banks & Mz1500.Core.Memory.MemoryBankFlags.MonitorHigh) != 0);
     }
 
     private void OnEjectTapeClick(object? sender, RoutedEventArgs args)
@@ -2041,7 +2058,7 @@ public partial class MainWindow : Window
 
     private void OnRewindTapeClick(object? sender, RoutedEventArgs args)
     {
-        runner.Invoke(machine.DataRecorder.Reset);
+        runner.Invoke(machine.DataRecorder.Rewind);
         StatusText.Text = "Tape rewound to beginning";
     }
 

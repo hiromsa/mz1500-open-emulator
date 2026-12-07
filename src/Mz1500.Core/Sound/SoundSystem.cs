@@ -26,6 +26,9 @@ public sealed class SoundSystem
     private readonly List<ISoundEffect> effects = [];
     private readonly float[] tapBuffer = new float[MaxBatchSamples * 2];
     private RecordingAudioTap? recordingTap;
+    private float turboDcPrevIn;
+    private float turboDcPrevOut;
+    private float turboLpfState;
     private readonly object gate = new();
 
     private long samplesGenerated;
@@ -97,6 +100,9 @@ public sealed class SoundSystem
         droppedSamples = 0;
         samplesGenerated = 0;
         wasSuppressed = false;
+        turboDcPrevIn = 0f;
+        turboDcPrevOut = 0f;
+        turboLpfState = 0f;
         mixer.Reset();
         foreach (var effect in effects)
         {
@@ -232,6 +238,58 @@ public sealed class SoundSystem
             head = (head + pairs) % capacity;
             storedPairs -= pairs;
             return floats;
+        }
+    }
+
+    /// <summary>
+    /// Emits a real-time stereo audio slice representing high-speed tape data
+    /// transfer during fast-forward loading, keeping latency bounded.
+    /// </summary>
+    public void PushTapeTurboMonitorAudio(
+        ReadOnlySpan<byte> waveform,
+        int startPos,
+        int endPos,
+        int samplePairs,
+        float tapeGain)
+    {
+        if (samplePairs <= 0 || tapeGain <= 0f || masterVolume <= 0f || waveform.Length == 0)
+        {
+            return;
+        }
+
+        var clampedStart = Math.Clamp(startPos, 0, waveform.Length - 1);
+        var clampedEnd = Math.Clamp(endPos, clampedStart + 1, waveform.Length);
+        var span = clampedEnd - clampedStart;
+
+        lock (gate)
+        {
+            // Keep at most ~90 ms buffered during turbo bursts so audio never lags behind gameplay.
+            var maxTurboBuffered = SampleRate / 11;
+            if (storedPairs >= maxTurboBuffered)
+            {
+                return;
+            }
+
+            var pairsToWrite = Math.Min(samplePairs, Math.Min(capacity - storedPairs, maxTurboBuffered - storedPairs));
+            var baseScale = tapeGain * (4000f / 32768f) * masterVolume;
+            const float dcR = 0.995f;
+            const float lpfAlpha = 0.25f;
+
+            for (var i = 0; i < pairsToWrite; i++)
+            {
+                var srcIndex = clampedStart + (int)((long)i * span / Math.Max(1, pairsToWrite));
+                var raw = (waveform[srcIndex] & 0x80) != 0 ? 1f : -1f;
+                var dc = raw - turboDcPrevIn + dcR * turboDcPrevOut;
+                turboDcPrevIn = raw;
+                turboDcPrevOut = dc;
+                turboLpfState += lpfAlpha * (dc - turboLpfState);
+
+                var sample = Math.Clamp(turboLpfState * baseScale, -1f, 1f);
+                var tail = (head + storedPairs) % capacity;
+                ring[tail * 2] = sample;
+                ring[tail * 2 + 1] = sample;
+                storedPairs++;
+            }
         }
     }
 

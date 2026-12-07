@@ -163,4 +163,30 @@ public class SoundSystemTests
         Assert.InRange(read / 2, 1500, 1700); // ~2 frames (33.3 ms @ 48 kHz = ~1600 pairs)
         Assert.True(buf[..read].Select(Math.Abs).Max() > 0.1f);
     }
+
+    [Fact]
+    public void PushTapeTurboMonitorAudio_ProducesBoundedAudibleSamples_AndRespectsZeroGain()
+    {
+        var mixer = new SoundMixer();
+        var sound = new SoundSystem(mixer, HardwareConstants.CpuClockHz, 48000);
+        sound.Reset();
+
+        // Simulate alternating PWM waveform samples
+        var waveform = new byte[4000];
+        for (var i = 0; i < waveform.Length; i++)
+        {
+            waveform[i] = (i % 20 < 10) ? (byte)0xFF : (byte)0x00;
+        }
+
+        sound.PushTapeTurboMonitorAudio(waveform, 0, waveform.Length, 720, tapeGain: 0f);
+        Assert.Equal(0, sound.AvailableSamples);
+
+        sound.PushTapeTurboMonitorAudio(waveform, 0, waveform.Length, 720, tapeGain: 0.25f);
+        Assert.Equal(720, sound.AvailableSamples);
+
+        var buf = new float[2000];
+        var read = sound.Read(buf);
+        Assert.Equal(1440, read);
+        Assert.True(buf[..read].Select(Math.Abs).Max() > 0.002f);
+    }
 }

@@ -76,6 +76,9 @@ public sealed class DataRecorder(double cpuClockHz)
     /// <summary>Total waveform length in samples.</summary>
     public int TapeLength => waveform.Length;
 
+    /// <summary>Playback PWM waveform samples (read-only span).</summary>
+    public ReadOnlySpan<byte> WaveformSpan => waveform;
+
     /// <summary>True when at least one complete .mzt file has been recorded.</summary>
     public bool HasRecordedData => recordedStream.Length > 0;
 
@@ -129,18 +132,26 @@ public sealed class DataRecorder(double cpuClockHz)
     }
 
     /// <summary>
-    /// Resets the interface: rewinds to the beginning and clears the motor and
-    /// signal lines. The loaded tape image is kept (unlike the reference,
-    /// which also ejects the tape).
+    /// Rewinds the tape to the beginning and stops playback while syncing the
+    /// 8255 motor status line and preserving the current TRIG latch state.
+    /// </summary>
+    public void Rewind()
+    {
+        position = 0;
+        playing = waveform.Length > 0;
+        SetEarSignal(false);
+        ResetRecorderDecoder();
+        SetRemote(false);
+    }
+
+    /// <summary>
+    /// Resets the interface: rewinds to the beginning and clears the motor,
+    /// TRIG edge latch, and signal lines.
     /// </summary>
     public void Reset()
     {
-        position = 0;
-        remote = false;
         trigger = false;
-        SetEarSignal(false);
-        ResetRecorderDecoder();
-        UpdateEvent();
+        Rewind();
     }
 
     /// <summary>
@@ -380,6 +391,7 @@ public sealed class DataRecorder(double cpuClockHz)
 
             if (position >= waveform.Length)
             {
+                playing = false;
                 SetEarSignal(false);
                 SetRemote(false); // end of tape
                 break;

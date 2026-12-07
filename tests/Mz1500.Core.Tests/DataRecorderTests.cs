@@ -245,16 +245,26 @@ public class DataRecorderTests
     }
 
     [Fact]
-    public void EndOfTape_TurnsTheRemoteOff()
+    public void EndOfTape_TurnsTheRemoteAndPlayingOff_AndResetRestoresPlayable()
     {
         recorder.OpenTape(BuildMzt((0x01, "T", 0x1200, 0x1500, [1, 2, 3])));
         recorder.SetRemote(true);
         Assert.True(recorder.IsRemote);
+        Assert.True(recorder.IsPlaying);
 
         recorder.AdvanceTo(double.MaxValue);
 
         Assert.Equal(recorder.TapeLength, recorder.TapePosition);
         Assert.False(recorder.IsRemote);
+        Assert.False(recorder.IsPlaying);
+
+        // Even if PC3 toggles remote later at end of tape, IsPlaying remains false until Reset/Rewind.
+        recorder.WritePortC(0x08);
+        Assert.False(recorder.IsPlaying);
+
+        recorder.Reset();
+        Assert.True(recorder.IsPlaying);
+        Assert.Equal(0, recorder.TapePosition);
     }
 
     [Fact]
