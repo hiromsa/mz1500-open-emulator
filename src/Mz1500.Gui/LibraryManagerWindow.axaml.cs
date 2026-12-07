@@ -477,9 +477,7 @@ public partial class LibraryManagerWindow : Window
         {
             GroupHeaderEditorPanel.IsEnabled = false;
             SelectedGroupTitleBox.Text = string.Empty;
-            SelectedGroupFavoriteToggle.IsChecked = false;
-            FavoriteToggleText.Text = "☆ お気に入り";
-            FavoriteToggleText.Foreground = null;
+            UpdateFavoriteToggleVisual(false);
             NoGroupSelectedPanel.IsVisible = true;
             return;
         }
@@ -487,9 +485,7 @@ public partial class LibraryManagerWindow : Window
         NoGroupSelectedPanel.IsVisible = false;
         GroupHeaderEditorPanel.IsEnabled = true;
         SelectedGroupTitleBox.Text = group.Title;
-        SelectedGroupFavoriteToggle.IsChecked = group.IsFavorite;
-        FavoriteToggleText.Text = group.IsFavorite ? "★ お気に入り" : "☆ お気に入り";
-        FavoriteToggleText.Foreground = group.IsFavorite ? FavoriteAmberBrush : null;
+        UpdateFavoriteToggleVisual(group.IsFavorite);
 
         for (var i = 0; i < group.Items.Count; i++)
         {
@@ -710,14 +706,32 @@ public partial class LibraryManagerWindow : Window
                     : $"[ファイル未検出] {item.DisplayLocation}",
                 FontSize = 11,
                 Opacity = exists ? 0.72 : 1.0,
-                Foreground = exists ? null : MissingBrush,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 [ToolTip.TipProperty] = item.DisplayLocation,
             };
+            if (!exists)
+            {
+                pathText.Foreground = MissingBrush;
+            }
             stack.Children.Add(pathText);
 
             itemCard.Child = stack;
             GroupItemsPanel.Children.Add(itemCard);
+        }
+    }
+
+    private void UpdateFavoriteToggleVisual(bool isFavorite)
+    {
+        SelectedGroupFavoriteToggle.IsChecked = isFavorite;
+        FavoriteToggleText.Text = isFavorite ? "★ お気に入り" : "☆ お気に入り";
+        if (isFavorite)
+        {
+            FavoriteToggleText.Foreground = FavoriteAmberBrush;
+        }
+        else
+        {
+            // Foreground = null は親 ToggleButton からの文字色継承を上書きして透明化するため ClearValue を使用する
+            FavoriteToggleText.ClearValue(TextBlock.ForegroundProperty);
         }
     }
 
