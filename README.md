@@ -43,8 +43,9 @@ Sharp MZ-1500 のエミュレータを C# (.NET 9) + Avalonia で実装したオ
 - `EXT.ROM` (6,144 バイト)
 
 > 実機 ROM をお持ちでない場合でも、クリーンルーム互換 ROM プロジェクトである
-> [mz1500-open-monitor](https://github.com/hiromsa/mz1500-open-monitor) (`IPL.ROM` / `EXT.ROM`) と
+> [mz1500-open-monitor](https://github.com/hiromsa/mz1500-open-monitor) (`IPL.ROM` / `EXT.ROM`、現在ベータ版) と
 > [mz1500-open-font](https://github.com/hiromsa/mz1500-open-font) (`FONT.ROM`) を組み合わせて動作させることができます。
+> ※互換モニタは現在ベータ版であり純正モニタ（`1Z-009B` / `9Z-502M`）の完全互換ではないため、用途やソフトウェア・周辺機器によっては正常に動作しない／挙動が異なる場合があります。
 
 ディスク / テープイメージ (`.d88`, `.qdf`, `.mzt` 等) は各メニュー（`FD` / `QD` / `Tape`）から挿入できるほか、実行ファイルへの起動引数やウィンドウへのドラッグ＆ドロップにも対応しています。
 
