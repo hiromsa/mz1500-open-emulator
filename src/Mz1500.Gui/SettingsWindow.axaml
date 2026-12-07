@@ -283,6 +283,8 @@
                                     <CheckBox x:Name="QdAutoKeySpaceCheckBox" Content="Space キー" IsCheckedChanged="OnQdAutoKeyChanged"/>
                                     <CheckBox x:Name="QdAutoKeyEnterCheckBox" Content="Enter キー" IsCheckedChanged="OnQdAutoKeyChanged"/>
                                 </StackPanel>
+                                <CheckBox x:Name="QdFastLoadCheckBox" Content="高速ターボ I/O (QD アクセス中の実時間ウェイトをスキップして高速化)"
+                                          IsCheckedChanged="OnQdFastLoadChanged"/>
                             </StackPanel>
                         </Border>
 

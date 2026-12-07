@@ -490,7 +490,21 @@ public partial class MainWindow
         StatusText.Text = "MZ-1R18 RAM File cleared";
     }
 
-    // --- Tape menu extras ---------------------------------------------------
+    // --- QD & Tape menu extras ----------------------------------------------
+
+    private void OnQdMenuOpened(object? sender, RoutedEventArgs args)
+    {
+        QdFastLoadMenuItem.IsChecked = settings.QdFastLoad;
+    }
+
+    private void OnToggleQdFastLoadClick(object? sender, RoutedEventArgs args)
+    {
+        var enabled = QdFastLoadMenuItem.IsChecked == true;
+        settings.QdFastLoad = enabled;
+        settings.Save();
+        RefreshSettingsWindowIfOpen();
+        StatusText.Text = $"QD fast turbo I/O: {(enabled ? "ON" : "OFF")}";
+    }
 
     private void OnTapeMenuOpened(object? sender, RoutedEventArgs args)
     {

@@ -139,6 +139,9 @@ public sealed class EmulatorSettings
     /// <summary>Also presses the enter key after the text.</summary>
     public bool QdAutoKeyEnter { get; set; }
 
+    /// <summary>Fast turbo I/O (skip real-time frame wait while QD motor is actively driven).</summary>
+    public bool QdFastLoad { get; set; }
+
     // --- tape (CMT) options ---------------------------------------------------
 
     /// <summary>Types LOAD automatically when a tape is inserted.</summary>
@@ -339,6 +342,7 @@ public sealed class EmulatorSettings
                 QdAutoKeyText = stored.QdAutoKeyText ?? string.Empty;
                 QdAutoKeySpace = stored.QdAutoKeySpace;
                 QdAutoKeyEnter = stored.QdAutoKeyEnter;
+                QdFastLoad = stored.QdFastLoad;
                 TapeAutoKeyEnabled = stored.TapeAutoKeyEnabled;
                 TapeFastLoad = stored.TapeFastLoad;
                 MztDropToTape = stored.MztDropToTape;

@@ -206,4 +206,33 @@ public class QuickDiskTests
         Assert.Equal(0x08, sio.ReadPort(PortAControl) & 0x08);
         Assert.True(disk.IsInserted);
     }
+
+    [Fact]
+    public void IsActiveIo_TracksComputerMotorRequestSeparatelyFromCoastDown()
+    {
+        disk.OpenDisk(BuildMzt((0x01, "T", 0x1200, 0x1500, [1, 2, 3])), isTapeImage: true);
+        ConfigureSioChannelA();
+
+        Assert.False(disk.IsMotorOn);
+        Assert.False(disk.IsActiveIo);
+
+        // Pulling DTRB low starts the drive under active computer request.
+        StartMotor();
+        Assert.True(disk.IsMotorOn);
+        Assert.True(disk.IsActiveIo);
+
+        // Releasing DTRB (motor off request) immediately clears IsActiveIo even
+        // while the drive is still spinning down until EndOfDisk.
+        sio.WritePort(PortBControl, 0x05);
+        sio.WritePort(PortBControl, 0x00);
+        Assert.True(disk.IsMotorOn);
+        Assert.False(disk.IsActiveIo);
+
+        // Reset clears both flags cleanly.
+        StartMotor();
+        Assert.True(disk.IsActiveIo);
+        disk.Reset();
+        Assert.False(disk.IsMotorOn);
+        Assert.False(disk.IsActiveIo);
+    }
 }

@@ -306,7 +306,7 @@
             </MenuItem>
 
             <!-- 4. QD (MZ標準) -->
-            <MenuItem x:Name="QdMenu" ToolTip.Tip="クイックディスク ドライブ (MZ-1500 標準)">
+            <MenuItem x:Name="QdMenu" SubmenuOpened="OnQdMenuOpened" ToolTip.Tip="クイックディスク ドライブ (MZ-1500 標準)">
                 <MenuItem.Header>
                     <local:TopMenuTitle Title="_QD" IconPath="{x:Static local:MenuIcons.QuickDisk}" Category="Standard"/>
                 </MenuItem.Header>
@@ -351,6 +351,14 @@
                     </MenuItem.Header>
                 </MenuItem>
                 <Separator/>
+                <MenuItem x:Name="QdFastLoadMenuItem" ToggleType="CheckBox" Click="OnToggleQdFastLoadClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.FastForward}" Category="Emulator"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="高速ターボ I/O" Category="Emulator"/>
+                    </MenuItem.Header>
+                </MenuItem>
                 <MenuItem Click="OnOpenMediaSettingsClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Keyboard}" Category="Emulator"/>

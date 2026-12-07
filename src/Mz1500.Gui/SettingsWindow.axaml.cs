@@ -135,6 +135,7 @@ public partial class SettingsWindow : Window
         QdAutoKeyTextBox.Text = settings.QdAutoKeyText;
         QdAutoKeySpaceCheckBox.IsChecked = settings.QdAutoKeySpace;
         QdAutoKeyEnterCheckBox.IsChecked = settings.QdAutoKeyEnter;
+        QdFastLoadCheckBox.IsChecked = settings.QdFastLoad;
 
         // Media - Tape
         TapeAutoKeyCheckBox.IsChecked = settings.TapeAutoKeyEnabled;
@@ -639,6 +640,17 @@ public partial class SettingsWindow : Window
         settings.QdAutoKeyText = QdAutoKeyTextBox.Text ?? string.Empty;
         settings.QdAutoKeySpace = QdAutoKeySpaceCheckBox.IsChecked == true;
         settings.QdAutoKeyEnter = QdAutoKeyEnterCheckBox.IsChecked == true;
+        settings.Save();
+    }
+
+    private void OnQdFastLoadChanged(object? sender, RoutedEventArgs args)
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        settings.QdFastLoad = QdFastLoadCheckBox.IsChecked == true;
         settings.Save();
     }
 

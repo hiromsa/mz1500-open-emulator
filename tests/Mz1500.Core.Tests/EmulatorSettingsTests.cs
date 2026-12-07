@@ -242,6 +242,16 @@ public class EmulatorSettingsTests
             Assert.DoesNotContain("+", AppVersion.Current, StringComparison.Ordinal);
             Assert.Equal($"MZ-1500 Open Emulator v{AppVersion.Current}", AppVersion.WindowTitle());
             Assert.Equal($"MZ-1500 Open Emulator v{AppVersion.Current} [PAUSED]", AppVersion.WindowTitle(paused: true));
+
+            // QdFastLoad defaults to false and persists across Save/Load.
+            var qdDefaults = new EmulatorSettings(tempFile);
+            Assert.False(qdDefaults.QdFastLoad);
+            qdDefaults.QdFastLoad = true;
+            qdDefaults.Save();
+
+            var qdReloaded = new EmulatorSettings(tempFile);
+            qdReloaded.Load();
+            Assert.True(qdReloaded.QdFastLoad);
         }
         finally
         {

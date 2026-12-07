@@ -105,7 +105,8 @@ public partial class MainWindow : Window
         runner = new EmulatorRunner(machine)
         {
             FastForwardCondition = () =>
-                settings.TapeFastLoad && machine.DataRecorder.IsRemote && machine.DataRecorder.IsPlaying,
+                (settings.TapeFastLoad && machine.DataRecorder.IsRemote && machine.DataRecorder.IsPlaying)
+                || (settings.QdFastLoad && machine.QuickDisk.IsActiveIo),
             BeforeFrame = frame => gamepadEngine.UpdateFrame(machine.Keyboard, frame, isHostWindowActive),
         };
 

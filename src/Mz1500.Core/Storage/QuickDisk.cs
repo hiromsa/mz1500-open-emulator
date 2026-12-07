@@ -54,6 +54,9 @@ public sealed class QuickDisk
     /// <summary>True while the motor is spinning.</summary>
     public bool IsMotorOn => motorOn;
 
+    /// <summary>True while the computer is actively driving the Quick Disk motor (DTRB low).</summary>
+    public bool IsActiveIo => motorOn && !mton;
+
     /// <summary>File path of the currently inserted image (for write back).</summary>
     public string? FilePath { get; private set; }
 
