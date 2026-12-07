@@ -10,33 +10,39 @@ MZ-1500 Open Emulator
   (著作権保護のため)。お持ちの MZ-1500 実機から吸い出した次の
   3 つのファイルを用意してください。
 
-    IPL.ROM    (10,240 バイト)
+    IPL.ROM    ( 4,096 バイト / 実機吸出し 10,240 バイト形式も可)
     FONT.ROM   ( 4,096 バイト)
     EXT.ROM    ( 6,144 バイト)
 
-  選べる入れ方は 2 通りです。
+  ※実機 ROM がない場合は、クリーンルーム互換 ROM プロジェクト
+    mz1500-open-monitor (IPL.ROM / EXT.ROM、現在ベータ版) および
+    mz1500-open-font (FONT.ROM) を組み合わせて動作できます
+    (純正モニタ完全互換ではないため、一部ソフトで挙動が異なる場合があります)。
+
+  選べる配置方法は 2 通りです。
 
   (1) 本フォルダ内の「rom」フォルダにコピーする (推奨・フォルダごと
       持ち運び可能)
   (2) 初回起動時に表示されるフォルダ選択画面で、ROM を置いた任意の
       フォルダを指定する (選択内容は記憶されます。再選択は
-      Machine > Settings... > System > ROM Directory から変更できます)
+      PC > 詳細設定 (Settings)... > システム タブから変更できます)
 
 ■ 基本的な使い方
-  Machine メニュー : ポーズ (Ctrl+P) / リセット (F12) / Settings (Ctrl+,)
-  FD メニュー      : フロッピーディスク (.d88 / .d77 / .2d 等) の挿入・作成・D88 変換
-  QD メニュー      : クイックディスク (.qdf / .mzt / .q20) の挿入・作成・保護設定
-  Tape メニュー    : テープイメージ (.mzt 等) の挿入・再生・録音保存
-  View メニュー    : 画面倍率 (Ctrl+1/2/3)・フルスクリーン (Ctrl+Enter)・画面スタイル
-  Tools メニュー   : スクリーンショット (Ctrl+F2/F3)・MP4 録画 (Ctrl+R)・Sound Monitor
+  PC メニュー      : ポーズ (Ctrl+P) / リセット (F12) / 詳細設定 (Ctrl+,)
+  Device メニュー  : FM 音源ボード (YM2151)・FD I/F・CMOS RAM・RAM ファイル
+  FD / QD / Tape   : ディスク・テープイメージ (.d88 / .qdf / .mzt 等) の挿入・管理
+  Input メニュー   : ソフトウェアキーボード / キー割り当て / コントローラー / AM7J
+  Sound メニュー   : 音量バランス・DCSG 波形メモリ音源・マスターリバーブ
+  Screen メニュー  : 画面倍率 (Ctrl+1〜8)・フルスクリーン (Ctrl+Enter)・画面効果
+  Capture / State  : スクリーンショット (Ctrl+F2/F3)・MP4 録画 (Ctrl+R)・ステート保存/巻き戻し
+  Debug メニュー   : 統合デバッガ (Ctrl+Shift+D)・Sound Monitor
   画面ダブルクリック : フルスクリーン切替
-  F12              : リセット
 
 ■ 動作環境
   Windows 10 / 11 (64bit)
 
 ■ 免責・ライセンス
   本ソフトは GNU General Public License v2 or later で提供されます
-  (同梱の LICENSE を参照)。
+  (同梱の LICENSE および THIRD_PARTY_NOTICES.md を参照)。
   Sharp 株式会社および MZ-1500 の権利者とは無関係の非公式エミュレータです。
   ROM イメージおよびゲームソフトの著作権は各権利者に帰属します。
