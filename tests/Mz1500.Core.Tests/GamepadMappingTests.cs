@@ -278,7 +278,7 @@ public class GamepadMappingTests
     }
 
     [Fact]
-    public void SettingsWindow_KeyCapture_SpaceAndImeProcessedSpace_AssignsSpaceAndStopsCapture()
+    public void GamepadSettingsWindow_KeyCapture_SpaceAndImeProcessedSpace_AssignsSpaceAndStopsCapture()
     {
         AvaloniaUiTestHost.Run(() =>
         {
@@ -286,12 +286,9 @@ public class GamepadMappingTests
             try
             {
                 var settings = new EmulatorSettings(tempFile);
-                var machine = new Mz1500Machine();
-                using var runner = new EmulatorRunner(machine);
                 var engine = new GamepadInputEngine();
 
-                var window = new SettingsWindow(settings, runner, machine, null, engine, null);
-                window.SelectTab(3);
+                var window = new GamepadSettingsWindow(settings, engine);
 
                 var captureButton = window.GetCaptureButtonForTest(GamepadControl.ButtonB);
                 Assert.False(captureButton.Focusable);
@@ -362,6 +359,45 @@ public class GamepadMappingTests
                 window.LoadFromSettings();
                 var restoredOption = Assert.IsType<MzKeyOption>(ltCombo.SelectedItem);
                 Assert.Equal(GamepadEmulatorAction.TogglePause, restoredOption.EmulatorAction);
+
+                window.Close();
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public void Am7jSettingsWindow_UpdatesPerButtonBindingAndRapidFire()
+    {
+        AvaloniaUiTestHost.Run(() =>
+        {
+            var tempFile = Path.Combine(Path.GetTempPath(), $"mz1500_am7j_ui_{Guid.NewGuid():N}.json");
+            try
+            {
+                var settings = new EmulatorSettings(tempFile);
+                var engine = new GamepadInputEngine();
+                var window = new Am7jSettingsWindow(settings, engine);
+
+                var trigACombo = window.GetControlComboBoxForTest(0, Am7jButtons.TriggerA);
+                trigACombo.SelectedIndex = InputUiHelpers.IndexOfControllerControl(GamepadControl.ButtonX);
+
+                var trigARapid = window.GetRapidCheckBoxForTest(0, Am7jButtons.TriggerA);
+                trigARapid.IsChecked = true;
+
+                var p1Binding = settings.Am7jPort1Bindings.First(b => b.Target == Am7jButtons.TriggerA);
+                Assert.Equal(GamepadControl.ButtonX, p1Binding.Control);
+                Assert.True(p1Binding.RapidFire);
+
+                window.LoadFromSettings();
+                var restoredChoice = Assert.IsType<ControllerControlChoice>(trigACombo.SelectedItem);
+                Assert.Equal(GamepadControl.ButtonX, restoredChoice.Control);
+                Assert.True(trigARapid.IsChecked);
 
                 window.Close();
             }

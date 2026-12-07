@@ -1,0 +1,136 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Mz1500.Gui"
+        x:Class="Mz1500.Gui.GamepadSettingsWindow"
+        Title="ゲームコントローラー割り当て設定"
+        Icon="/Assets/app.ico"
+        Width="740" Height="680"
+        MinWidth="640" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="10">
+        <!-- Header & Global Controls -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14">
+            <StackPanel Spacing="10">
+                <local:IconText IconData="{x:Static local:MenuIcons.Input}"
+                                Text="ゲームコントローラー → MZ-1500 キーボード / 本体操作 割り当て"
+                                FontWeight="Bold" FontSize="14"/>
+                <TextBlock Text="Windows に接続されたゲームパッドの入力を、MZ-1500 のキーや本体操作（ポーズ・再開・クイックセーブ/ロード・巻き戻し・やり直し）へ割り当てます。"
+                           FontSize="12" Opacity="0.74" TextWrapping="Wrap"/>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <CheckBox x:Name="GamepadEnabledCheckBox" Grid.Column="0"
+                              Content="ゲームコントローラーのキー割り当てを有効にする"
+                              IsCheckedChanged="OnGamepadGlobalOptionsChanged"/>
+                    <CheckBox x:Name="GamepadAllowBackgroundCheckBox" Grid.Column="1"
+                              Content="非アクティブ時も有効"
+                              ToolTip.Tip="ウィンドウが最前面にない時もコントローラー入力を受け付けます"
+                              IsCheckedChanged="OnGamepadGlobalOptionsChanged"/>
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="コントローラー:" VerticalAlignment="Center" Width="96"/>
+                    <ComboBox x:Name="GamepadDeviceComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
+                              SelectionChanged="OnGamepadDeviceSelectionChanged"/>
+                    <Button x:Name="RefreshGamepadsButton" Grid.Column="2"
+                            Click="OnRefreshGamepadsClick">
+                        <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="再検索" IconSize="13"/>
+                    </Button>
+                </Grid>
+
+                <!-- Live Controller Monitor Banner -->
+                <Border Background="{DynamicResource SemiColorFill1}"
+                        BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
+                        CornerRadius="6" Padding="10,7">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Ellipse x:Name="GamepadLiveDot" Grid.Column="0" Width="10" Height="10"
+                                 VerticalAlignment="Center" Fill="#777777"/>
+                        <TextBlock x:Name="GamepadLiveStatusText" Grid.Column="1"
+                                   Text="コントローラーの状態を確認中..."
+                                   FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Profile, Tuning, and Per-Control Bindings -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SemiColorFill0}"
+                BorderBrush="{DynamicResource SemiColorBorder}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="10" Margin="0,0,6,0">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Text="プロファイル:" VerticalAlignment="Center" Width="96"/>
+                        <ComboBox x:Name="GamepadProfileComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
+                                  SelectionChanged="OnGamepadProfileSelectionChanged"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="104,0,0,0">
+                        <Button x:Name="DuplicateProfileButton" Click="OnDuplicateProfileClick">
+                            <local:IconText IconData="{x:Static local:MenuIcons.Copy}" Text="複製..." IconSize="13"/>
+                        </Button>
+                        <Button x:Name="RenameProfileButton" Click="OnRenameProfileClick">
+                            <local:IconText IconData="{x:Static local:MenuIcons.Edit}" Text="名前変更..." IconSize="13"/>
+                        </Button>
+                        <Button x:Name="DeleteProfileButton" Click="OnDeleteProfileClick">
+                            <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="削除" IconSize="13"/>
+                        </Button>
+                        <Button x:Name="RestoreDefaultProfilesButton" Click="OnRestoreDefaultProfilesClick">
+                            <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="既定プリセット復元" IconSize="13"/>
+                        </Button>
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="スティック感度:" VerticalAlignment="Center"
+                                       ToolTip.Tip="この割合以上傾けた時に方向入力として反応します（既定 30%）"/>
+                            <Slider x:Name="GamepadDeadzoneSlider" Grid.Column="1" Minimum="10" Maximum="70" Value="30"
+                                    TickFrequency="5" IsSnapToTickEnabled="True"
+                                    ValueChanged="OnGamepadGlobalOptionsChanged"/>
+                            <TextBlock x:Name="GamepadDeadzoneValue" Grid.Column="2" Width="40"
+                                       TextAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="連射速度:" VerticalAlignment="Center"/>
+                            <Slider x:Name="GamepadRapidFireSlider" Grid.Column="1" Minimum="5" Maximum="30" Value="15"
+                                    TickFrequency="1" IsSnapToTickEnabled="True"
+                                    ValueChanged="OnGamepadGlobalOptionsChanged"/>
+                            <TextBlock x:Name="GamepadRapidFireValue" Grid.Column="2" Width="40"
+                                       TextAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+
+                    <CheckBox x:Name="LinkLeftStickCheckBox"
+                              Content="左アナログスティックを十字キーと連動させる（推奨）"
+                              IsCheckedChanged="OnLinkLeftStickChanged"/>
+
+                    <!-- Primary Bindings Table -->
+                    <Grid ColumnDefinitions="200,*,68,54,50" ColumnSpacing="6" Margin="4,4,4,0">
+                        <TextBlock Grid.Column="0" Text="コントローラー入力" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
+                        <TextBlock Grid.Column="1" Text="割り当てるキー / 本体操作" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
+                        <TextBlock Grid.Column="2" Text="キー取得" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="+Shift" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
+                        <TextBlock Grid.Column="4" Text="連射" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
+                    </Grid>
+                    <StackPanel x:Name="GamepadPrimaryBindingsPanel" Spacing="4"/>
+
+                    <Expander Header="左スティック個別・右スティック・拡張ボタン (13〜16) を設定">
+                        <StackPanel x:Name="GamepadAdvancedBindingsPanel" Spacing="4" Margin="0,6,0,0"/>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="閉じる" Width="100" HorizontalContentAlignment="Center" IsDefault="True" Click="OnCloseClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

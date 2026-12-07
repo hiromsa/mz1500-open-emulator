@@ -172,6 +172,15 @@ public sealed class EmulatorSettings
     /// <summary>Rapid fire for Trigger A / B on AM7J.</summary>
     public bool Am7jRapidFire { get; set; }
 
+    /// <summary>Links Left Analog Stick direction to D-Pad inputs for AM7J controller bindings.</summary>
+    public bool Am7jLinkLeftStickToDirection { get; set; } = true;
+
+    /// <summary>Per-button Windows controller assignments for AM7J Port 1.</summary>
+    public List<Am7jButtonBinding> Am7jPort1Bindings { get; set; } = Am7jMappingCatalog.CreateDefaultBindings();
+
+    /// <summary>Per-button Windows controller assignments for AM7J Port 2.</summary>
+    public List<Am7jButtonBinding> Am7jPort2Bindings { get; set; } = Am7jMappingCatalog.CreateDefaultBindings();
+
     // --- game controller to keyboard mapping ----------------------------------
 
     /// <summary>Enables translating Windows game controller input into MZ-1500 keyboard presses.</summary>
@@ -361,6 +370,9 @@ public sealed class EmulatorSettings
                 Am7jPort2Source = GamepadInputEngine.NormalizeAm7jSource(
                     stored.Am7jPort2Source, GamepadInputEngine.Am7jDisabledSource);
                 Am7jRapidFire = stored.Am7jRapidFire;
+                Am7jLinkLeftStickToDirection = stored.Am7jLinkLeftStickToDirection;
+                Am7jPort1Bindings = Am7jMappingCatalog.NormalizeBindings(stored.Am7jPort1Bindings);
+                Am7jPort2Bindings = Am7jMappingCatalog.NormalizeBindings(stored.Am7jPort2Bindings);
                 GamepadEnabled = stored.GamepadEnabled;
                 GamepadDeviceId = string.IsNullOrWhiteSpace(stored.GamepadDeviceId)
                     ? WindowsGamepadReader.AutoDeviceId

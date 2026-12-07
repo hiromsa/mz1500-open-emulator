@@ -660,6 +660,10 @@ public partial class MainWindow
 
     private void OnOpenInputSettingsClick(object? sender, RoutedEventArgs args) => OpenSettings(3);
 
+    private void OnOpenGamepadSettingsClick(object? sender, RoutedEventArgs args) => OpenGamepadSettingsWindow();
+
+    private void OnOpenAm7jSettingsClick(object? sender, RoutedEventArgs args) => OpenAm7jSettingsWindow();
+
     private void OnOpenCaptureSettingsClick(object? sender, RoutedEventArgs args) => OpenSettings(4);
 
     private void OnOpenStateSettingsClick(object? sender, RoutedEventArgs args) => OpenSettings(5);
@@ -669,6 +673,16 @@ public partial class MainWindow
         if (settingsWindow is { IsVisible: true })
         {
             settingsWindow.LoadFromSettings();
+        }
+
+        if (gamepadSettingsWindow is { IsVisible: true })
+        {
+            gamepadSettingsWindow.LoadFromSettings();
+        }
+
+        if (am7jSettingsWindow is { IsVisible: true })
+        {
+            am7jSettingsWindow.LoadFromSettings();
         }
     }
 }

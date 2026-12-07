@@ -526,7 +526,7 @@ public sealed class GamepadKeyMapper
         return actionMask;
     }
 
-    private static uint MergeLeftStickIntoDpad(uint mask)
+    internal static uint MergeLeftStickIntoDpad(uint mask)
     {
         if ((mask & GamepadSnapshot.MaskFor(GamepadControl.LeftStickUp)) != 0)
         {

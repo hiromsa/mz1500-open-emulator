@@ -18,6 +18,83 @@ public enum Am7jButtons : byte
     Select = 1 << 7,
 }
 
+/// <summary>Per-button binding mapping one Windows controller input to an AM7J signal.</summary>
+public sealed class Am7jButtonBinding
+{
+    public Am7jButtons Target { get; set; }
+
+    public GamepadControl? Control { get; set; }
+
+    public bool RapidFire { get; set; }
+
+    public Am7jButtonBinding Clone() => new()
+    {
+        Target = Target,
+        Control = Control,
+        RapidFire = RapidFire,
+    };
+}
+
+/// <summary>Display metadata for an AM7J controller button.</summary>
+public sealed record Am7jButtonDescriptor(Am7jButtons Target, string DisplayName, string KeyboardHint);
+
+/// <summary>Catalog and normalization helpers for AM7J per-button assignments.</summary>
+public static class Am7jMappingCatalog
+{
+    public static IReadOnlyList<Am7jButtonDescriptor> AllButtons { get; } =
+    [
+        new(Am7jButtons.Up, "↑ 上", "↑"),
+        new(Am7jButtons.Down, "↓ 下", "↓"),
+        new(Am7jButtons.Left, "← 左", "←"),
+        new(Am7jButtons.Right, "→ 右", "→"),
+        new(Am7jButtons.TriggerA, "トリガー A", "Z"),
+        new(Am7jButtons.TriggerB, "トリガー B", "X"),
+        new(Am7jButtons.Run, "RUN", "S"),
+        new(Am7jButtons.Select, "SELECT", "A"),
+    ];
+
+    public static List<Am7jButtonBinding> CreateDefaultBindings() =>
+    [
+        new() { Target = Am7jButtons.Up, Control = GamepadControl.DPadUp },
+        new() { Target = Am7jButtons.Down, Control = GamepadControl.DPadDown },
+        new() { Target = Am7jButtons.Left, Control = GamepadControl.DPadLeft },
+        new() { Target = Am7jButtons.Right, Control = GamepadControl.DPadRight },
+        new() { Target = Am7jButtons.TriggerA, Control = GamepadControl.ButtonA },
+        new() { Target = Am7jButtons.TriggerB, Control = GamepadControl.ButtonB },
+        new() { Target = Am7jButtons.Run, Control = GamepadControl.Start },
+        new() { Target = Am7jButtons.Select, Control = GamepadControl.Back },
+    ];
+
+    public static List<Am7jButtonBinding> CloneBindings(IEnumerable<Am7jButtonBinding> source) =>
+        source.Select(b => b.Clone()).ToList();
+
+    public static List<Am7jButtonBinding> NormalizeBindings(IEnumerable<Am7jButtonBinding>? source)
+    {
+        var defaults = CreateDefaultBindings();
+        if (source is null)
+        {
+            return defaults;
+        }
+
+        var byTarget = new Dictionary<Am7jButtons, Am7jButtonBinding>();
+        foreach (var item in source)
+        {
+            if (item is not null)
+            {
+                byTarget[item.Target] = item.Clone();
+            }
+        }
+
+        var normalized = new List<Am7jButtonBinding>(defaults.Count);
+        foreach (var fallback in defaults)
+        {
+            normalized.Add(byTarget.TryGetValue(fallback.Target, out var found) ? found : fallback);
+        }
+
+        return normalized;
+    }
+}
+
 /// <summary>
 /// Emulates the AM7J ATARI joystick adapter (doujin hardware for MZ-700/MZ-1500
 /// created by Kocha Youkan; http://www.maroon.dti.ne.jp/youkan/mz700/joy_am7j.html).

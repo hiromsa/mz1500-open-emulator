@@ -80,6 +80,8 @@ public partial class MainWindow : Window
     private SoundMonitorWindow? soundMonitorWindow;
     private SoftwareKeyboardWindow? softwareKeyboardWindow;
     private KeyboardMappingWindow? keyboardMappingWindow;
+    private GamepadSettingsWindow? gamepadSettingsWindow;
+    private Am7jSettingsWindow? am7jSettingsWindow;
     private DebuggerWindow? debuggerWindow;
     private MediaLibraryWindow? mediaLibraryWindow;
     private LibraryManagerWindow? libraryManagerWindow;
@@ -1498,7 +1500,10 @@ public partial class MainWindow : Window
             settings.Am7jEnabled,
             settings.Am7jPort1Source,
             settings.Am7jPort2Source,
-            settings.Am7jRapidFire);
+            settings.Am7jRapidFire,
+            settings.Am7jLinkLeftStickToDirection,
+            settings.Am7jPort1Bindings,
+            settings.Am7jPort2Bindings);
         runner.Post(() => machine.Am7j.Enabled = settings.Am7jEnabled);
     }
 
@@ -1597,6 +1602,38 @@ public partial class MainWindow : Window
             RefreshSettingsWindowIfOpen();
         });
         keyboardMappingWindow.Show(ownerWindow ?? this);
+    }
+
+    internal void OpenGamepadSettingsWindow(Window? ownerWindow = null)
+    {
+        if (gamepadSettingsWindow is { IsVisible: true })
+        {
+            gamepadSettingsWindow.Activate();
+            return;
+        }
+
+        gamepadSettingsWindow = new GamepadSettingsWindow(settings, gamepadEngine, () =>
+        {
+            ApplyGamepadSettings();
+            RefreshSettingsWindowIfOpen();
+        });
+        gamepadSettingsWindow.Show(ownerWindow ?? this);
+    }
+
+    internal void OpenAm7jSettingsWindow(Window? ownerWindow = null)
+    {
+        if (am7jSettingsWindow is { IsVisible: true })
+        {
+            am7jSettingsWindow.Activate();
+            return;
+        }
+
+        am7jSettingsWindow = new Am7jSettingsWindow(settings, gamepadEngine, () =>
+        {
+            ApplyGamepadSettings();
+            RefreshSettingsWindowIfOpen();
+        });
+        am7jSettingsWindow.Show(ownerWindow ?? this);
     }
 
     private void OnOpenMediaLibraryFromQdClick(object? sender, RoutedEventArgs args) =>

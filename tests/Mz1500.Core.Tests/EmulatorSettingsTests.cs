@@ -38,6 +38,9 @@ public class EmulatorSettingsTests
             Assert.Equal(WindowsGamepadReader.AutoDeviceId, settings.Am7jPort1Source);
             Assert.Equal(GamepadInputEngine.Am7jDisabledSource, settings.Am7jPort2Source);
             Assert.False(settings.Am7jRapidFire);
+            Assert.True(settings.Am7jLinkLeftStickToDirection);
+            Assert.Equal(8, settings.Am7jPort1Bindings.Count);
+            Assert.Equal(8, settings.Am7jPort2Bindings.Count);
             Assert.Equal(VideoRecordingBackend.BuiltIn, settings.RecordingBackend);
             Assert.Equal(60, settings.FfmpegFramerate);
             Assert.True(settings.RewindEnabled);
@@ -107,6 +110,11 @@ public class EmulatorSettingsTests
                 Am7jPort1Source = GamepadInputEngine.Am7jKeyboardSource,
                 Am7jPort2Source = "xinput:1",
                 Am7jRapidFire = true,
+                Am7jLinkLeftStickToDirection = false,
+                Am7jPort1Bindings =
+                [
+                    new() { Target = Am7jButtons.TriggerA, Control = GamepadControl.ButtonX, RapidFire = true },
+                ],
                 RecordingBackend = VideoRecordingBackend.Ffmpeg,
                 FfmpegPath = @"C:\tools\ffmpeg.exe",
                 FfmpegFramerate = 30,
@@ -173,6 +181,10 @@ public class EmulatorSettingsTests
             Assert.Equal(GamepadInputEngine.Am7jKeyboardSource, loaded.Am7jPort1Source);
             Assert.Equal("xinput:1", loaded.Am7jPort2Source);
             Assert.True(loaded.Am7jRapidFire);
+            Assert.False(loaded.Am7jLinkLeftStickToDirection);
+            var loadedTrigA = loaded.Am7jPort1Bindings.First(b => b.Target == Am7jButtons.TriggerA);
+            Assert.Equal(GamepadControl.ButtonX, loadedTrigA.Control);
+            Assert.True(loadedTrigA.RapidFire);
             Assert.Equal(VideoRecordingBackend.Ffmpeg, loaded.RecordingBackend);
             Assert.Equal(@"C:\tools\ffmpeg.exe", loaded.FfmpegPath);
             Assert.Equal(30, loaded.FfmpegFramerate);

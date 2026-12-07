@@ -99,24 +99,30 @@ public class Am7jAdapterTests
     public void GamepadAndKeyboardMapping_ProduceExpectedAm7jButtons()
     {
         var tracker = new GamepadInputEngine.Am7jRapidTracker();
+        var customBindings = Am7jMappingCatalog.CreateDefaultBindings();
+        // Remap TriggerA to ButtonX with per-button rapid fire, TriggerB to ButtonB without rapid fire.
+        var trigA = customBindings.First(b => b.Target == Am7jButtons.TriggerA);
+        trigA.Control = GamepadControl.ButtonX;
+        trigA.RapidFire = true;
 
-        // Pad snapshot: LeftStickDown + ButtonA + Start(Run), plus ButtonY (always rapid)
         var mask = GamepadSnapshot.MaskFor(GamepadControl.LeftStickDown)
-            | GamepadSnapshot.MaskFor(GamepadControl.ButtonA)
-            | GamepadSnapshot.MaskFor(GamepadControl.ButtonY)
+            | GamepadSnapshot.MaskFor(GamepadControl.ButtonX)
+            | GamepadSnapshot.MaskFor(GamepadControl.ButtonB)
             | GamepadSnapshot.MaskFor(GamepadControl.Start);
         var snap = new GamepadSnapshot(true, "xinput:0", "TestPad", mask);
 
-        var frame0 = GamepadInputEngine.ResolveAm7jFromSnapshot(snap, tracker, frameNumber: 0, rapidHz: 15, rapidFirePrimaryTriggers: false);
-        Assert.True(frame0.HasFlag(Am7jButtons.Down));
-        Assert.True(frame0.HasFlag(Am7jButtons.TriggerA));
-        Assert.True(frame0.HasFlag(Am7jButtons.TriggerB)); // Y rapid phase ON at frame 0
+        var frame0 = GamepadInputEngine.ResolveAm7jFromSnapshot(
+            snap, customBindings, tracker, frameNumber: 0, rapidHz: 15, rapidFirePrimaryTriggers: false, linkLeftStickToDirection: true);
+        Assert.True(frame0.HasFlag(Am7jButtons.Down));     // LeftStickDown -> DPadDown via link
+        Assert.True(frame0.HasFlag(Am7jButtons.TriggerA)); // ButtonX rapid phase ON at frame 0
+        Assert.True(frame0.HasFlag(Am7jButtons.TriggerB));
         Assert.True(frame0.HasFlag(Am7jButtons.Run));
 
         // 15 Hz at 60 fps => period = 4 frames (on for 0..1, off for 2..3)
-        var frame2 = GamepadInputEngine.ResolveAm7jFromSnapshot(snap, tracker, frameNumber: 2, rapidHz: 15, rapidFirePrimaryTriggers: false);
-        Assert.True(frame2.HasFlag(Am7jButtons.TriggerA));  // non-rapid A stays held
-        Assert.False(frame2.HasFlag(Am7jButtons.TriggerB)); // rapid Y drops on off half-cycle
+        var frame2 = GamepadInputEngine.ResolveAm7jFromSnapshot(
+            snap, customBindings, tracker, frameNumber: 2, rapidHz: 15, rapidFirePrimaryTriggers: false, linkLeftStickToDirection: true);
+        Assert.False(frame2.HasFlag(Am7jButtons.TriggerA)); // per-button rapid X drops on off half-cycle
+        Assert.True(frame2.HasFlag(Am7jButtons.TriggerB));  // non-rapid B stays held
 
         // Physical keyboard mapping
         var kbTracker = new GamepadInputEngine.Am7jRapidTracker();

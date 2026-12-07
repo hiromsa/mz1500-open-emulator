@@ -14,6 +14,7 @@ public sealed class GamepadInputEngine
     private readonly GamepadKeyMapper mapper = new();
     private readonly Am7jRapidTracker port1Rapid = new();
     private readonly Am7jRapidTracker port2Rapid = new();
+    private readonly Am7jRapidTracker[] previewAm7jRapid = [new(), new()];
 
     private bool enabled = true;
     private string deviceId = WindowsGamepadReader.AutoDeviceId;
@@ -27,6 +28,9 @@ public sealed class GamepadInputEngine
     private string am7jPort1Source = WindowsGamepadReader.AutoDeviceId;
     private string am7jPort2Source = Am7jDisabledSource;
     private bool am7jRapidFire;
+    private bool am7jLinkLeftStickToDirection = true;
+    private List<Am7jButtonBinding> am7jPort1Bindings = Am7jMappingCatalog.CreateDefaultBindings();
+    private List<Am7jButtonBinding> am7jPort2Bindings = Am7jMappingCatalog.CreateDefaultBindings();
 
     public GamepadSnapshot LatestSnapshot
     {
@@ -53,6 +57,27 @@ public sealed class GamepadInputEngine
         }
 
         return reader.ReadSnapshot(resolvedDevice, resolvedDeadzone);
+    }
+
+    /// <summary>Evaluates AM7J button output for UI live-preview without touching emulated machine state.</summary>
+    public Am7jButtons PreviewAm7jFromSnapshot(
+        int portIndex,
+        GamepadSnapshot snapshot,
+        IReadOnlyList<Am7jButtonBinding> bindings,
+        long frameNumber,
+        int rapidFireHz,
+        bool rapidFirePrimaryTriggers,
+        bool linkLeftStickToDirection)
+    {
+        var tracker = previewAm7jRapid[Math.Clamp(portIndex, 0, 1)];
+        return ResolveAm7jFromSnapshot(
+            snapshot,
+            bindings,
+            tracker,
+            frameNumber,
+            Math.Clamp(rapidFireHz, 5, 30),
+            rapidFirePrimaryTriggers,
+            linkLeftStickToDirection);
     }
 
     /// <summary>
@@ -90,10 +115,15 @@ public sealed class GamepadInputEngine
         bool enabled,
         string? port1Source,
         string? port2Source,
-        bool rapidFire)
+        bool rapidFire,
+        bool linkLeftStickToDirection = true,
+        IEnumerable<Am7jButtonBinding>? port1Bindings = null,
+        IEnumerable<Am7jButtonBinding>? port2Bindings = null)
     {
         var p1 = NormalizeAm7jSource(port1Source, WindowsGamepadReader.AutoDeviceId);
         var p2 = NormalizeAm7jSource(port2Source, Am7jDisabledSource);
+        var b1 = Am7jMappingCatalog.NormalizeBindings(port1Bindings);
+        var b2 = Am7jMappingCatalog.NormalizeBindings(port2Bindings);
 
         lock (configGate)
         {
@@ -101,6 +131,9 @@ public sealed class GamepadInputEngine
             am7jPort1Source = p1;
             am7jPort2Source = p2;
             am7jRapidFire = rapidFire;
+            am7jLinkLeftStickToDirection = linkLeftStickToDirection;
+            am7jPort1Bindings = b1;
+            am7jPort2Bindings = b2;
         }
     }
 
@@ -153,6 +186,9 @@ public sealed class GamepadInputEngine
         string p1Source;
         string p2Source;
         bool pRapid;
+        bool pLinkStick;
+        List<Am7jButtonBinding> p1Bindings;
+        List<Am7jButtonBinding> p2Bindings;
 
         lock (configGate)
         {
@@ -166,6 +202,9 @@ public sealed class GamepadInputEngine
             p1Source = am7jPort1Source;
             p2Source = am7jPort2Source;
             pRapid = am7jRapidFire;
+            pLinkStick = am7jLinkLeftStickToDirection;
+            p1Bindings = am7jPort1Bindings;
+            p2Bindings = am7jPort2Bindings;
         }
 
         var windowAllowsInput = isHostWindowActive || bgAllowed;
@@ -230,18 +269,20 @@ public sealed class GamepadInputEngine
             return;
         }
 
-        am7j.Port1 = ResolveAm7jPort(p1Source, port1Rapid, keyboard, PollCached, frameNumber, targetHz, pRapid);
-        am7j.Port2 = ResolveAm7jPort(p2Source, port2Rapid, keyboard, PollCached, frameNumber, targetHz, pRapid);
+        am7j.Port1 = ResolveAm7jPort(p1Source, p1Bindings, port1Rapid, keyboard, PollCached, frameNumber, targetHz, pRapid, pLinkStick);
+        am7j.Port2 = ResolveAm7jPort(p2Source, p2Bindings, port2Rapid, keyboard, PollCached, frameNumber, targetHz, pRapid, pLinkStick);
     }
 
     private static Am7jButtons ResolveAm7jPort(
         string source,
+        IReadOnlyList<Am7jButtonBinding> bindings,
         Am7jRapidTracker rapidTracker,
         KeyboardMatrix keyboard,
         Func<string, GamepadSnapshot> pollSnapshot,
         long frameNumber,
         int rapidHz,
-        bool rapidFirePrimaryTriggers)
+        bool rapidFirePrimaryTriggers,
+        bool linkLeftStickToDirection)
     {
         if (string.Equals(source, Am7jDisabledSource, StringComparison.OrdinalIgnoreCase))
         {
@@ -255,7 +296,8 @@ public sealed class GamepadInputEngine
         }
 
         var snapshot = pollSnapshot(source);
-        return ResolveAm7jFromSnapshot(snapshot, rapidTracker, frameNumber, rapidHz, rapidFirePrimaryTriggers);
+        return ResolveAm7jFromSnapshot(
+            snapshot, bindings, rapidTracker, frameNumber, rapidHz, rapidFirePrimaryTriggers, linkLeftStickToDirection);
     }
 
     internal static Am7jButtons ResolveAm7jFromKeyboard(
@@ -265,124 +307,103 @@ public sealed class GamepadInputEngine
         int rapidHz,
         bool rapidFireTriggers)
     {
-        var buttons = Am7jButtons.None;
-        if (keyboard.IsPhysicalKeyPressed(0x26)) buttons |= Am7jButtons.Up;
-        if (keyboard.IsPhysicalKeyPressed(0x28)) buttons |= Am7jButtons.Down;
-        if (keyboard.IsPhysicalKeyPressed(0x25)) buttons |= Am7jButtons.Left;
-        if (keyboard.IsPhysicalKeyPressed(0x27)) buttons |= Am7jButtons.Right;
-        if (keyboard.IsPhysicalKeyPressed('S')) buttons |= Am7jButtons.Run;
-        if (keyboard.IsPhysicalKeyPressed('A')) buttons |= Am7jButtons.Select;
+        var raw = Am7jButtons.None;
+        if (keyboard.IsPhysicalKeyPressed(0x26)) raw |= Am7jButtons.Up;
+        if (keyboard.IsPhysicalKeyPressed(0x28)) raw |= Am7jButtons.Down;
+        if (keyboard.IsPhysicalKeyPressed(0x25)) raw |= Am7jButtons.Left;
+        if (keyboard.IsPhysicalKeyPressed(0x27)) raw |= Am7jButtons.Right;
+        if (keyboard.IsPhysicalKeyPressed('Z')) raw |= Am7jButtons.TriggerA;
+        if (keyboard.IsPhysicalKeyPressed('X')) raw |= Am7jButtons.TriggerB;
+        if (keyboard.IsPhysicalKeyPressed('S')) raw |= Am7jButtons.Run;
+        if (keyboard.IsPhysicalKeyPressed('A')) raw |= Am7jButtons.Select;
 
-        return buttons | rapidTracker.ResolveTriggers(
-            trigAHold: keyboard.IsPhysicalKeyPressed('Z'),
-            trigBHold: keyboard.IsPhysicalKeyPressed('X'),
-            rapidAHold: false,
-            rapidBHold: false,
-            rapidFirePrimary: rapidFireTriggers,
-            frameNumber: frameNumber,
-            rapidHz: rapidHz);
+        var rapidMask = rapidFireTriggers ? (byte)(Am7jButtons.TriggerA | Am7jButtons.TriggerB) : (byte)0;
+        return rapidTracker.ApplyRapidFire(raw, rapidMask, frameNumber, rapidHz);
     }
 
     internal static Am7jButtons ResolveAm7jFromSnapshot(
         GamepadSnapshot snapshot,
+        IReadOnlyList<Am7jButtonBinding> bindings,
         Am7jRapidTracker rapidTracker,
         long frameNumber,
         int rapidHz,
-        bool rapidFirePrimaryTriggers)
+        bool rapidFirePrimaryTriggers = false,
+        bool linkLeftStickToDirection = true)
     {
-        if (!snapshot.IsConnected)
+        if (!snapshot.IsConnected || snapshot.PressedMask == 0)
         {
             rapidTracker.Reset();
             return Am7jButtons.None;
         }
 
-        var buttons = Am7jButtons.None;
-        if (snapshot.IsPressed(GamepadControl.DPadUp) || snapshot.IsPressed(GamepadControl.LeftStickUp))
-            buttons |= Am7jButtons.Up;
-        if (snapshot.IsPressed(GamepadControl.DPadDown) || snapshot.IsPressed(GamepadControl.LeftStickDown))
-            buttons |= Am7jButtons.Down;
-        if (snapshot.IsPressed(GamepadControl.DPadLeft) || snapshot.IsPressed(GamepadControl.LeftStickLeft))
-            buttons |= Am7jButtons.Left;
-        if (snapshot.IsPressed(GamepadControl.DPadRight) || snapshot.IsPressed(GamepadControl.LeftStickRight))
-            buttons |= Am7jButtons.Right;
-        if (snapshot.IsPressed(GamepadControl.Start))
-            buttons |= Am7jButtons.Run;
-        if (snapshot.IsPressed(GamepadControl.Back))
-            buttons |= Am7jButtons.Select;
+        var effectiveMask = linkLeftStickToDirection
+            ? GamepadKeyMapper.MergeLeftStickIntoDpad(snapshot.PressedMask)
+            : snapshot.PressedMask;
 
-        return buttons | rapidTracker.ResolveTriggers(
-            trigAHold: snapshot.IsPressed(GamepadControl.ButtonA),
-            trigBHold: snapshot.IsPressed(GamepadControl.ButtonB),
-            rapidAHold: snapshot.IsPressed(GamepadControl.ButtonX),
-            rapidBHold: snapshot.IsPressed(GamepadControl.ButtonY),
-            rapidFirePrimary: rapidFirePrimaryTriggers,
-            frameNumber: frameNumber,
-            rapidHz: rapidHz);
+        var raw = Am7jButtons.None;
+        byte rapidMask = 0;
+
+        for (var i = 0; i < bindings.Count; i++)
+        {
+            var binding = bindings[i];
+            if (binding.Control is { } control &&
+                (effectiveMask & GamepadSnapshot.MaskFor(control)) != 0)
+            {
+                raw |= binding.Target;
+                if (binding.RapidFire)
+                {
+                    rapidMask |= (byte)binding.Target;
+                }
+            }
+        }
+
+        if (rapidFirePrimaryTriggers)
+        {
+            rapidMask |= (byte)(Am7jButtons.TriggerA | Am7jButtons.TriggerB);
+        }
+
+        return rapidTracker.ApplyRapidFire(raw, rapidMask, frameNumber, rapidHz);
     }
 
     internal sealed class Am7jRapidTracker
     {
-        private bool prevA;
-        private bool prevB;
-        private bool prevRapidA;
-        private bool prevRapidB;
-        private long startA;
-        private long startB;
-        private long startRapidA;
-        private long startRapidB;
+        private readonly long[] pressStartFrames = new long[8];
+        private byte prevRawMask;
 
         public void Reset()
         {
-            prevA = prevB = prevRapidA = prevRapidB = false;
-            startA = startB = startRapidA = startRapidB = 0;
+            prevRawMask = 0;
+            Array.Clear(pressStartFrames, 0, pressStartFrames.Length);
         }
 
-        public Am7jButtons ResolveTriggers(
-            bool trigAHold,
-            bool trigBHold,
-            bool rapidAHold,
-            bool rapidBHold,
-            bool rapidFirePrimary,
-            long frameNumber,
-            int rapidHz)
+        public Am7jButtons ApplyRapidFire(Am7jButtons raw, byte rapidMask, long frameNumber, int rapidHz)
         {
-            var result = Am7jButtons.None;
+            var rawByte = (byte)raw;
+            byte result = 0;
 
-            if (EvaluateButton(trigAHold, rapidFirePrimary, ref prevA, ref startA, frameNumber, rapidHz) ||
-                EvaluateButton(rapidAHold, true, ref prevRapidA, ref startRapidA, frameNumber, rapidHz))
+            for (var bit = 0; bit < 8; bit++)
             {
-                result |= Am7jButtons.TriggerA;
+                var mask = (byte)(1 << bit);
+                var isHeld = (rawByte & mask) != 0;
+                if (isHeld && (prevRawMask & mask) == 0)
+                {
+                    pressStartFrames[bit] = frameNumber;
+                }
+
+                if (!isHeld)
+                {
+                    continue;
+                }
+
+                if ((rapidMask & mask) == 0 ||
+                    GamepadKeyMapper.IsRapidFirePulseOn(frameNumber, pressStartFrames[bit], rapidHz))
+                {
+                    result |= mask;
+                }
             }
 
-            if (EvaluateButton(trigBHold, rapidFirePrimary, ref prevB, ref startB, frameNumber, rapidHz) ||
-                EvaluateButton(rapidBHold, true, ref prevRapidB, ref startRapidB, frameNumber, rapidHz))
-            {
-                result |= Am7jButtons.TriggerB;
-            }
-
-            return result;
-        }
-
-        private static bool EvaluateButton(
-            bool held,
-            bool applyRapid,
-            ref bool prevHeld,
-            ref long startFrame,
-            long frameNumber,
-            int rapidHz)
-        {
-            if (held && !prevHeld)
-            {
-                startFrame = frameNumber;
-            }
-
-            prevHeld = held;
-            if (!held)
-            {
-                return false;
-            }
-
-            return !applyRapid || GamepadKeyMapper.IsRapidFirePulseOn(frameNumber, startFrame, rapidHz);
+            prevRawMask = rawByte;
+            return (Am7jButtons)result;
         }
     }
 

@@ -335,154 +335,60 @@
                             </Grid>
                         </Border>
 
-                        <!-- Gamepad to Keyboard Card -->
+                        <!-- Gamepad to Keyboard Launcher Card -->
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
-                            <StackPanel Spacing="12">
-                                <local:IconText IconData="{x:Static local:MenuIcons.Input}" Text="ゲームコントローラー → MZ-1500 キーボード / 本体操作 割り当て" FontWeight="Bold" FontSize="14"/>
-                                <TextBlock Text="Windows に接続されたゲームパッドの入力を、MZ-1500 のキーや本体操作（ポーズ・再開・クイックセーブ/ロード・巻き戻し・やり直し）へ割り当てます。"
-                                           FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
-
+                            <StackPanel Spacing="10">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <CheckBox x:Name="GamepadEnabledCheckBox" Grid.Column="0"
-                                              Content="ゲームコントローラーのキー割り当てを有効にする"
-                                              IsCheckedChanged="OnGamepadGlobalOptionsChanged"/>
-                                    <CheckBox x:Name="GamepadAllowBackgroundCheckBox" Grid.Column="1"
-                                              Content="非アクティブ時も有効"
-                                              ToolTip.Tip="ウィンドウが最前面にない時もコントローラー入力を受け付けます"
-                                              IsCheckedChanged="OnGamepadGlobalOptionsChanged"/>
-                                </Grid>
-
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="コントローラー:" VerticalAlignment="Center" Width="96"/>
-                                    <ComboBox x:Name="GamepadDeviceComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
-                                              SelectionChanged="OnGamepadDeviceSelectionChanged"/>
-                                    <Button x:Name="RefreshGamepadsButton" Grid.Column="2"
-                                            Click="OnRefreshGamepadsClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="再検索" IconSize="13"/>
+                                    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Input}" Text="ゲームコントローラー → キー / 本体操作 割り当て" FontWeight="Bold" FontSize="14"/>
+                                        <TextBlock x:Name="GamepadSummaryText" FontSize="12" Opacity="0.72" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button x:Name="OpenGamepadSettingsButton"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Click="OnOpenGamepadSettingsClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Settings}" Text="設定画面を開く..." IconSize="13"/>
                                     </Button>
                                 </Grid>
-
-                                <!-- Live Controller Monitor Banner -->
-                                <Border Background="{DynamicResource SemiColorFill1}"
-                                        BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
-                                        CornerRadius="6" Padding="10,7">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <Ellipse x:Name="GamepadLiveDot" Grid.Column="0" Width="10" Height="10"
-                                                 VerticalAlignment="Center" Fill="#777777"/>
-                                        <TextBlock x:Name="GamepadLiveStatusText" Grid.Column="1"
-                                                   Text="コントローラーの状態を確認中..."
-                                                   FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    </Grid>
-                                </Border>
-
-                                <!-- Profile Selection & Management -->
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <TextBlock Text="プロファイル:" VerticalAlignment="Center" Width="96"/>
-                                    <ComboBox x:Name="GamepadProfileComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
-                                              SelectionChanged="OnGamepadProfileSelectionChanged"/>
-                                </Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="104,0,0,0">
-                                    <Button x:Name="DuplicateProfileButton" Click="OnDuplicateProfileClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Copy}" Text="複製..." IconSize="13"/>
-                                    </Button>
-                                    <Button x:Name="RenameProfileButton" Click="OnRenameProfileClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Edit}" Text="名前変更..." IconSize="13"/>
-                                    </Button>
-                                    <Button x:Name="DeleteProfileButton" Click="OnDeleteProfileClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Trash}" Text="削除" IconSize="13"/>
-                                    </Button>
-                                    <Button x:Name="RestoreDefaultProfilesButton" Click="OnRestoreDefaultProfilesClick">
-                                        <local:IconText IconData="{x:Static local:MenuIcons.Reset}" Text="既定プリセット復元" IconSize="13"/>
-                                    </Button>
-                                </StackPanel>
-
-                                <!-- Tuning Sliders -->
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="スティック感度:" VerticalAlignment="Center" Width="96"
-                                               ToolTip.Tip="この割合以上傾けた時に方向入力として反応します（既定 30%）"/>
-                                    <Slider x:Name="GamepadDeadzoneSlider" Grid.Column="1" Minimum="10" Maximum="70" Value="30"
-                                            TickFrequency="5" IsSnapToTickEnabled="True"
-                                            ValueChanged="OnGamepadGlobalOptionsChanged"/>
-                                    <TextBlock x:Name="GamepadDeadzoneValue" Grid.Column="2" Width="46"
-                                               TextAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="連射速度:" VerticalAlignment="Center" Width="96"/>
-                                    <Slider x:Name="GamepadRapidFireSlider" Grid.Column="1" Minimum="5" Maximum="30" Value="15"
-                                            TickFrequency="1" IsSnapToTickEnabled="True"
-                                            ValueChanged="OnGamepadGlobalOptionsChanged"/>
-                                    <TextBlock x:Name="GamepadRapidFireValue" Grid.Column="2" Width="46"
-                                               TextAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-
-                                <CheckBox x:Name="LinkLeftStickCheckBox"
-                                          Content="左アナログスティックを十字キーと連動させる（推奨）"
-                                          IsCheckedChanged="OnLinkLeftStickChanged"/>
-
-                                <!-- Primary Bindings Table -->
-                                <Grid ColumnDefinitions="190,*,64,54,50" ColumnSpacing="6" Margin="4,4,4,0">
-                                    <TextBlock Grid.Column="0" Text="コントローラー入力" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
-                                    <TextBlock Grid.Column="1" Text="割り当てるキー / 本体操作" FontSize="11" FontWeight="SemiBold" Opacity="0.7"/>
-                                    <TextBlock Grid.Column="2" Text="キー取得" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="+Shift" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="連射" FontSize="11" FontWeight="SemiBold" Opacity="0.7" TextAlignment="Center"/>
-                                </Grid>
-                                <StackPanel x:Name="GamepadPrimaryBindingsPanel" Spacing="4"/>
-
-                                <Expander Header="左スティック個別・右スティック・拡張ボタン (13〜16) を設定">
-                                    <StackPanel x:Name="GamepadAdvancedBindingsPanel" Spacing="4" Margin="0,6,0,0"/>
-                                </Expander>
+                                <CheckBox x:Name="GamepadEnabledCheckBox"
+                                          Content="ゲームコントローラーのキー割り当てを有効にする"
+                                          IsCheckedChanged="OnGamepadEnabledChanged"/>
                             </StackPanel>
                         </Border>
 
-                        <!-- AM7J Joystick Adapter Card -->
+                        <!-- AM7J Joystick Adapter Launcher Card -->
                         <Border Classes="Card" Background="{DynamicResource SemiColorFill0}"
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
-                            <StackPanel Spacing="12">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <local:IconText IconData="{x:Static local:MenuIcons.Hardware}" Text="AM7J ジョイスティックアダプタ" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-                                    <Border Background="#243347" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                                        <TextBlock Text="同人ハード / E008h" FontSize="11" Foreground="#60A5FA" FontWeight="SemiBold"/>
-                                    </Border>
-                                </StackPanel>
-                                <TextBlock FontSize="12" Opacity="0.8" TextWrapping="Wrap"
-                                           Text="紅茶羊羹氏による MZ-700 / MZ-1500 向けの同人ハードウェア（ATARI 仕様ジョイスティック変換アダプタ）をエミュレートします。"/>
-
-                                <Border Background="#22F59E0B" BorderBrush="#66F59E0B" BorderThickness="1" CornerRadius="6" Padding="10,8">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock FontSize="11.5" TextWrapping="Wrap"
-                                                   Text="※ 前提条件: AM7J 対応ソフト、またはゲーム側へ AM7J 対応パッチを適用した状態でのみ動作します（本エミュレータに自動パッチ機能はありません）。通常のゲームをパッドで遊ぶ場合は上の「ゲームコントローラー割り当て設定」をご利用ください。"/>
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="解説ページ（紅茶羊羹氏）:" FontSize="11.5" Opacity="0.82" VerticalAlignment="Center"/>
-                                            <Button Content="http://www.maroon.dti.ne.jp/youkan/mz700/joy_am7j.html"
-                                                    Padding="6,2" FontSize="11"
-                                                    Click="OnOpenAm7jReferenceClick"/>
+                                            <local:IconText IconData="{x:Static local:MenuIcons.Hardware}" Text="AM7J ジョイスティックアダプタ" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                            <Border Background="#243347" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                                                <TextBlock Text="同人ハード / E008h" FontSize="11" Foreground="#60A5FA" FontWeight="SemiBold"/>
+                                            </Border>
                                         </StackPanel>
+                                        <TextBlock x:Name="Am7jSummaryText" FontSize="12" Opacity="0.72" TextWrapping="Wrap"/>
                                     </StackPanel>
+                                    <Button x:Name="OpenAm7jSettingsButton"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Click="OnOpenAm7jSettingsClick">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Input}" Text="設定画面を開く..." IconSize="13"/>
+                                    </Button>
+                                </Grid>
+
+                                <Border Background="#22F59E0B" BorderBrush="#66F59E0B" BorderThickness="1" CornerRadius="6" Padding="10,7">
+                                    <TextBlock FontSize="11.5" TextWrapping="Wrap"
+                                               Text="紅茶羊羹氏制作の同人ハードウェア（要 AM7J 対応ソフト／ゲーム側パッチ適用、自動パッチ機能なし）。ボタン毎のコントローラー割り当ては設定画面で行えます。"/>
                                 </Border>
 
                                 <CheckBox x:Name="Am7jEnabledCheckBox"
                                           Content="AM7J ジョイスティックアダプタを有効にする (E008h)"
-                                          IsCheckedChanged="OnAm7jOptionsChanged"/>
-
-                                <StackPanel x:Name="Am7jOptionsPanel" Spacing="10" Margin="0,2,0,0">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <TextBlock Text="ポート 1 (1P):" VerticalAlignment="Center" Width="95"/>
-                                        <ComboBox x:Name="Am7jPort1ComboBox" Grid.Column="1" Width="320" SelectionChanged="OnAm7jOptionsChanged"/>
-                                    </Grid>
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                        <TextBlock Text="ポート 2 (2P):" VerticalAlignment="Center" Width="95"/>
-                                        <ComboBox x:Name="Am7jPort2ComboBox" Grid.Column="1" Width="320" SelectionChanged="OnAm7jOptionsChanged"/>
-                                    </Grid>
-                                    <CheckBox x:Name="Am7jRapidFireCheckBox"
-                                              Content="トリガー A / B の連射機能を有効にする（上の連射設定 Hz を使用）"
-                                              IsCheckedChanged="OnAm7jOptionsChanged"/>
-                                    <TextBlock FontSize="11.5" Opacity="0.68" TextWrapping="Wrap"
-                                               Text="操作対応 — コントローラー: 十字キー/左スティック=方向, A/B=トリガーA/B, X/Y=連射A/B, Start=RUN, Back=SELECT / キーボード: 矢印キー=方向, Z/X=トリガーA/B, S=RUN, A=SELECT"/>
-                                </StackPanel>
+                                          IsCheckedChanged="OnAm7jEnabledChanged"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>

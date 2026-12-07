@@ -517,7 +517,7 @@
                         <local:MenuHeaderLabel Text="割り当てプロファイル切替" Category="Emulator"/>
                     </MenuItem.Header>
                 </MenuItem>
-                <MenuItem Click="OnOpenInputSettingsClick">
+                <MenuItem Click="OnOpenGamepadSettingsClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Settings}" Category="Emulator"/>
                     </MenuItem.Icon>
@@ -544,7 +544,7 @@
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Info}" Category="Expansion"/>
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Click="OnOpenInputSettingsClick">
+                <MenuItem Click="OnOpenAm7jSettingsClick">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Input}" Category="Expansion"/>
                     </MenuItem.Icon>
