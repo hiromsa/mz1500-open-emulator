@@ -489,7 +489,8 @@ public partial class MainWindow : Window
         var nowTick = Environment.TickCount64;
         Fd1AccessLamp.Fill = nowTick < fdLampOffTicks[0] ? qdLampOnBrush : lampOffBrush;
         Fd2AccessLamp.Fill = nowTick < fdLampOffTicks[1] ? qdLampOnBrush : lampOffBrush;
-        TapeLamp.Fill = machine.DataRecorder.IsRemote && (nowTick / 250) % 2 == 0
+        var tapeActive = machine.DataRecorder.IsRemote && machine.DataRecorder.IsPlaying;
+        TapeLamp.Fill = tapeActive && (nowTick / 250) % 2 == 0
             ? tapeLampOnBrush
             : lampOffBrush;
         UpdateTapeAndQdMenuStatus();
