@@ -257,6 +257,12 @@ public sealed class EmulatorRunner : IDisposable
             {
                 BeforeFrame?.Invoke(FrameVersion);
                 Machine.RunFrame();
+                if (fastForward)
+                {
+                    // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
+                    Machine.Sound.ClearOutputBuffer();
+                }
+
                 if (Machine.Debugger.DidBreak)
                 {
                     paused = true;
