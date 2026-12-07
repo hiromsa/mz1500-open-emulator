@@ -190,8 +190,8 @@ public sealed class Mz1500Machine
             HardwareConstants.CpuClockHz,
             peakAmplitude: 4000,
             staticThresholdTStates: 2 * HardwareConstants.TStatesPerFrame);
-        TapeAudio.LeftGain = 0.20;
-        TapeAudio.RightGain = 0.20;
+        TapeAudio.LeftGain = 0.40;
+        TapeAudio.RightGain = 0.40;
         Opm = new Ym2151(HardwareConstants.CpuClockHz);
         Mixer = new SoundMixer();
         Mixer.Add(PsgLeft);

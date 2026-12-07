@@ -96,7 +96,7 @@ public sealed class EmulatorSettings
     public double BeepVolume { get; set; } = 1.0;
 
     /// <summary>Volume of the cassette tape (CMT) audio monitor (0-1).</summary>
-    public double TapeVolume { get; set; } = 0.20;
+    public double TapeVolume { get; set; } = 0.40;
 
     /// <summary>Monitor switch of the BEEP speaker (0 = on, 1 = solo, 2 = mute).</summary>
     public int BeepSwitch { get; set; }

@@ -27,6 +27,7 @@ public class EmulatorSettingsTests
             Assert.Equal(ScreenFilterMode.None, settings.ScreenFilter);
             Assert.Equal(ColorProfileMode.RawDigital, settings.ColorProfile);
             Assert.Equal(1.0, settings.MasterVolume);
+            Assert.Equal(0.40, settings.TapeVolume, precision: 2);
             Assert.Equal(0, settings.SettingsSelectedTab);
             Assert.True(settings.TapeAutoKeyEnabled);
             Assert.False(settings.TapeFastLoad);

@@ -489,7 +489,9 @@ public partial class MainWindow : Window
         var nowTick = Environment.TickCount64;
         Fd1AccessLamp.Fill = nowTick < fdLampOffTicks[0] ? qdLampOnBrush : lampOffBrush;
         Fd2AccessLamp.Fill = nowTick < fdLampOffTicks[1] ? qdLampOnBrush : lampOffBrush;
-        TapeLamp.Fill = machine.DataRecorder.IsRemote ? tapeLampOnBrush : lampOffBrush;
+        TapeLamp.Fill = machine.DataRecorder.IsRemote && (nowTick / 250) % 2 == 0
+            ? tapeLampOnBrush
+            : lampOffBrush;
         UpdateTapeAndQdMenuStatus();
         UpdateRecordingIndicator();
     }
@@ -2144,10 +2146,13 @@ public partial class MainWindow : Window
         audio?.Stop();
         runner.Invoke(() =>
         {
+            machine.DataRecorder.CloseTape();
             machine.Reset();
             runner.ResetAudioLead();
             runner.Rewind.ResetToCurrent(machine);
         });
+        activeLibraryTapeKey = null;
+        mediaLibraryWindow?.RefreshActiveHighlights();
         if (!runner.Paused)
         {
             audio?.Start();
