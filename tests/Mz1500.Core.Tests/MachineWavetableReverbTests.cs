@@ -121,6 +121,69 @@ public class MachineWavetableReverbTests
         Assert.True(wetTailPeak > 0.0005f, $"no reverb tail: {wetTailPeak}");
     }
 
+    [Fact]
+    public void SoundPreviewSynthesizer_DcsgStyle_ProducesDistinctAudibleWaveforms()
+    {
+        var stock = SoundPreviewSynthesizer.RenderDcsgStylePreview(
+            wavetableEnabled: false,
+            DcsgWaveform.RoundedSaw);
+        var saw = SoundPreviewSynthesizer.RenderDcsgStylePreview(
+            wavetableEnabled: true,
+            DcsgWaveform.RoundedSaw);
+        var stack = SoundPreviewSynthesizer.RenderDcsgStylePreview(
+            wavetableEnabled: true,
+            DcsgWaveform.PulseStack);
+
+        Assert.Equal(stock.Length, saw.Length);
+        Assert.True(stock.Select(Math.Abs).Max() > 0.05f);
+        Assert.True(saw.Select(Math.Abs).Max() > 0.05f);
+        Assert.True(stack.Select(Math.Abs).Max() > 0.05f);
+
+        var stockVsSawDiff = stock.Zip(saw, (a, b) => Math.Abs(a - b)).Max();
+        var sawVsStackDiff = saw.Zip(stack, (a, b) => Math.Abs(a - b)).Max();
+        Assert.True(stockVsSawDiff > 0.01f);
+        Assert.True(sawVsStackDiff > 0.01f);
+
+        // Smooth fade-out at the tail avoids clicks.
+        Assert.True(Math.Abs(saw[^1]) < 0.005f);
+    }
+
+    [Fact]
+    public void SoundPreviewSynthesizer_ReverbPreview_AddsAudibleTailWhenEnabled()
+    {
+        var dry = SoundPreviewSynthesizer.RenderReverbPreview(
+            reverbEnabled: false,
+            wet: 0.5,
+            roomSize: 0.8,
+            damping: 0.2,
+            noteSeconds: 0.12,
+            tailSeconds: 0.80);
+        var lowWet = SoundPreviewSynthesizer.RenderReverbPreview(
+            reverbEnabled: true,
+            wet: 0.2,
+            roomSize: 0.8,
+            damping: 0.2,
+            noteSeconds: 0.12,
+            tailSeconds: 0.80);
+        var highWet = SoundPreviewSynthesizer.RenderReverbPreview(
+            reverbEnabled: true,
+            wet: 0.9,
+            roomSize: 0.8,
+            damping: 0.2,
+            noteSeconds: 0.12,
+            tailSeconds: 0.80);
+
+        Assert.True(dry.Select(Math.Abs).Max() > 0.05f);
+
+        // Tail region well after the 120 ms note ends.
+        var tailStart = (int)(0.25 * SampleRate) * 2;
+        var lowWetPeak = lowWet[tailStart..].Select(Math.Abs).Max();
+        var highWetPeak = highWet[tailStart..].Select(Math.Abs).Max();
+
+        Assert.True(lowWetPeak > 0.001f);
+        Assert.True(highWetPeak > lowWetPeak * 2f);
+    }
+
     /// <summary>
     /// Plays a loud tone on the left PSG for a few frames, silences the channel
     /// and renders 30 more frames so only the reverb tail would remain.

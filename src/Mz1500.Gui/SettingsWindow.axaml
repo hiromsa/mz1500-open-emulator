@@ -214,7 +214,13 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="10">
-                                <local:IconText IconData="{x:Static local:MenuIcons.Sparkle}" Text="DCSG 音色スタイル" FontWeight="Bold" FontSize="14"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <local:IconText IconData="{x:Static local:MenuIcons.Sparkle}" Text="DCSG 音色スタイル" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                    <Button x:Name="PreviewDcsgStyleButton" Grid.Column="1" Click="OnPreviewDcsgStyleClick"
+                                            ToolTip.Tip="選択中の音色スタイルを 440 Hz のテスト音で試聴します">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Play}" Text="プレビュー" IconSize="13"/>
+                                    </Button>
+                                </Grid>
                                 <CheckBox x:Name="DcsgWavetableCheckBox" Content="波形メモリ音源を使用 (OFF = 標準DCSG音源)"
                                           IsCheckedChanged="OnDcsgStyleChanged"/>
                                 <StackPanel Orientation="Horizontal" Margin="24,0,0,0" Spacing="8">
@@ -234,7 +240,13 @@
                                 BorderBrush="{DynamicResource SemiColorBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="14">
                             <StackPanel Spacing="8">
-                                <local:IconText IconData="{x:Static local:MenuIcons.Sliders}" Text="マスターリバーブ (全音源に適用)" FontWeight="Bold" FontSize="14"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <local:IconText IconData="{x:Static local:MenuIcons.Sliders}" Text="マスターリバーブ (全音源に適用)" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
+                                    <Button x:Name="PreviewReverbButton" Grid.Column="1" Click="OnPreviewReverbClick"
+                                            ToolTip.Tip="現在のチェック状態とスライダー設定（OFF 時はドライ音のみ）でテスト音と残響を試聴します">
+                                        <local:IconText IconData="{x:Static local:MenuIcons.Play}" Text="プレビュー" IconSize="13"/>
+                                    </Button>
+                                </Grid>
                                 <CheckBox x:Name="ReverbEnabledCheckBox" Content="リバーブを有効にする (残響効果)"
                                           IsCheckedChanged="OnReverbChanged"/>
                                 

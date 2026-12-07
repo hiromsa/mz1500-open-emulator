@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Mz1500.Audio;
 using Mz1500.Core.Capture;
 using Mz1500.Core.Input;
 using Mz1500.Core.Machine;
@@ -28,6 +29,7 @@ public partial class SettingsWindow : Window
     private readonly Func<Task>? onRomDirectoryChanged;
     private readonly GamepadInputEngine gamepadEngine;
     private readonly Action? onGamepadSettingsChanged;
+    private readonly SoundPreviewPlayer soundPreviewPlayer = new();
     private bool loading;
 
     // parameterless constructor required by the XAML runtime loader (AVLN3001)
@@ -56,6 +58,12 @@ public partial class SettingsWindow : Window
         LoadFromSettings();
 
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        soundPreviewPlayer.Dispose();
+        base.OnClosed(e);
     }
 
     /// <summary>Switches the visible tab (0=System, 1=Sound, 2=Media, 3=Input, 4=Capture, 5=State).</summary>
@@ -492,6 +500,44 @@ public partial class SettingsWindow : Window
         settings.DcsgWavetableEnabled = enabled;
         settings.DcsgWaveform = waveform;
         settings.Save();
+    }
+
+    private void OnPreviewDcsgStyleClick(object? sender, RoutedEventArgs args)
+    {
+        var enabled = DcsgWavetableCheckBox.IsChecked == true;
+        var waveform = (DcsgWaveform)Math.Clamp(DcsgWaveformComboBox.SelectedIndex, 0, 3);
+        var previewVolume = GetPreviewVolume();
+        var samples = SoundPreviewSynthesizer.RenderDcsgStylePreview(
+            enabled,
+            waveform,
+            masterVolume: previewVolume);
+        soundPreviewPlayer.Play(samples, SoundSystem.DefaultSampleRate);
+    }
+
+    private void OnPreviewReverbClick(object? sender, RoutedEventArgs args)
+    {
+        var reverbEnabled = ReverbEnabledCheckBox.IsChecked == true;
+        var wet = ReverbWetSlider.Value / 100.0;
+        var room = ReverbRoomSlider.Value / 100.0;
+        var damping = ReverbDampingSlider.Value / 100.0;
+        var wavetableEnabled = DcsgWavetableCheckBox.IsChecked == true;
+        var waveform = (DcsgWaveform)Math.Clamp(DcsgWaveformComboBox.SelectedIndex, 0, 3);
+        var previewVolume = GetPreviewVolume();
+        var samples = SoundPreviewSynthesizer.RenderReverbPreview(
+            reverbEnabled,
+            wet,
+            room,
+            damping,
+            wavetableEnabled,
+            waveform,
+            masterVolume: previewVolume);
+        soundPreviewPlayer.Play(samples, SoundSystem.DefaultSampleRate);
+    }
+
+    private double GetPreviewVolume()
+    {
+        var master = MasterSlider.Value / 100.0;
+        return master <= 0.01 ? 0.6 : master;
     }
 
     private void UpdateDcsgStyleControls() =>
