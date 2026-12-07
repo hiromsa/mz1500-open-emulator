@@ -7,7 +7,7 @@
 |---|---|
 | `Mz1500.Core.Video.TextScreen` | priority (F0h) / パレット (F1h) の状態管理 |
 | `Mz1500.Core.Video.TextScreenRenderer` | テキスト+PCG のスキャンライン描画 |
-| `Mz1500.Core.Io.VideoStatusPort` | E008h 読み取り (H-BLANK/tempo/ジョイスティック) |
+| `Mz1500.Core.Io.VideoStatusPort` | E008h 読み取り (H-BLANK/tempo/AM7J ジョイスティック入力) |
 
 ## テキスト VRAM 構成 (D000h-DFFFh、MonitorHigh バンク時)
 参照実装 (memory.cpp draw_line) 準拠。**docs\mz1500_specification 側の旧記載

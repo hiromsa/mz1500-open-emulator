@@ -531,7 +531,15 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="InputJoystickSummaryMenuItem" Header="Joystick: Port 1 = Disabled" IsEnabled="False">
+                <MenuItem x:Name="Am7jEnabledMenuItem" ToggleType="CheckBox" Click="OnToggleAm7jEnabledClick">
+                    <MenuItem.Icon>
+                        <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Hardware}" Category="Expansion"/>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <local:MenuHeaderLabel Text="AM7J ジョイスティックアダプタ (要パッチ)" Category="Expansion"/>
+                    </MenuItem.Header>
+                </MenuItem>
+                <MenuItem x:Name="InputAm7jSummaryMenuItem" Header="AM7J: OFF" IsEnabled="False">
                     <MenuItem.Icon>
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Info}" Category="Expansion"/>
                     </MenuItem.Icon>
@@ -541,7 +549,7 @@
                         <local:MenuGlyphIcon Data="{x:Static local:MenuIcons.Input}" Category="Expansion"/>
                     </MenuItem.Icon>
                     <MenuItem.Header>
-                        <local:MenuHeaderLabel Text="MZ-1X03 ジョイスティック設定..." Category="Expansion"/>
+                        <local:MenuHeaderLabel Text="AM7J ジョイスティック設定..." Category="Expansion"/>
                     </MenuItem.Header>
                 </MenuItem>
             </MenuItem>

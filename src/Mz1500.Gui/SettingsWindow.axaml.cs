@@ -156,10 +156,11 @@ public partial class SettingsWindow : Window
         LoadActiveGamepadProfileToRows();
         UpdateGamepadLabelsAndStates();
 
-        // Input - Joystick
-        JoyPort1ComboBox.SelectedIndex = Math.Clamp(settings.JoystickPort1Device, 0, 2);
-        JoyPort2ComboBox.SelectedIndex = Math.Clamp(settings.JoystickPort2Device, 0, 1);
-        JoyRapidFireCheckBox.IsChecked = settings.JoystickRapidFire;
+        // Input - AM7J Joystick Adapter
+        Am7jEnabledCheckBox.IsChecked = settings.Am7jEnabled;
+        Am7jRapidFireCheckBox.IsChecked = settings.Am7jRapidFire;
+        RefreshAm7jSourceComboBoxes();
+        UpdateAm7jControls();
 
         // Capture - Hybrid MP4
         RecordingBackendComboBox.SelectedIndex = settings.RecordingBackend == VideoRecordingBackend.Ffmpeg ? 1 : 0;
@@ -992,6 +993,7 @@ public partial class SettingsWindow : Window
     private void OnRefreshGamepadsClick(object? sender, RoutedEventArgs args)
     {
         RefreshGamepadDeviceComboBox();
+        RefreshAm7jSourceComboBoxes();
         UpdateGamepadLiveMonitor();
     }
 
@@ -1316,17 +1318,103 @@ public partial class SettingsWindow : Window
             : $"接続中: {snapshot.DeviceName}  |  ボタンや十字キーを押してテストできます";
     }
 
-    private void OnJoystickOptionsChanged(object? sender, RoutedEventArgs args)
+    private void RefreshAm7jSourceComboBoxes()
     {
+        var connected = gamepadEngine.EnumerateConnectedDevices();
+        PopulateAm7jComboBox(
+            Am7jPort1ComboBox,
+            settings.Am7jPort1Source,
+            WindowsGamepadReader.AutoDeviceId,
+            connected);
+        PopulateAm7jComboBox(
+            Am7jPort2ComboBox,
+            settings.Am7jPort2Source,
+            GamepadInputEngine.Am7jDisabledSource,
+            connected);
+    }
+
+    private void PopulateAm7jComboBox(
+        ComboBox comboBox,
+        string storedSource,
+        string fallbackSource,
+        IReadOnlyList<GamepadDeviceDescriptor> connectedDevices)
+    {
+        var previousLoading = loading;
+        loading = true;
+        try
+        {
+            var items = new List<GamepadDeviceChoice>
+            {
+                new(GamepadInputEngine.Am7jDisabledSource, "使用しない (未接続)"),
+                new(WindowsGamepadReader.AutoDeviceId, "自動 (接続中のコントローラー)"),
+                new(GamepadInputEngine.Am7jKeyboardSource, "キーボード (矢印 + Z/X, A/S)"),
+            };
+
+            foreach (var device in connectedDevices)
+            {
+                items.Add(new GamepadDeviceChoice(device.Id, device.DisplayName));
+            }
+
+            var targetId = GamepadInputEngine.NormalizeAm7jSource(storedSource, fallbackSource);
+            var selectedIndex = items.FindIndex(
+                c => string.Equals(c.Id, targetId, StringComparison.OrdinalIgnoreCase));
+            if (selectedIndex < 0)
+            {
+                items.Add(new GamepadDeviceChoice(targetId, $"{targetId} (未接続)"));
+                selectedIndex = items.Count - 1;
+            }
+
+            comboBox.ItemsSource = null;
+            comboBox.ItemsSource = items;
+            comboBox.SelectedIndex = selectedIndex;
+        }
+        finally
+        {
+            loading = previousLoading;
+        }
+    }
+
+    private void UpdateAm7jControls()
+    {
+        Am7jOptionsPanel.IsEnabled = Am7jEnabledCheckBox.IsChecked == true;
+    }
+
+    private void OnAm7jOptionsChanged(object? sender, RoutedEventArgs args)
+    {
+        UpdateAm7jControls();
         if (loading)
         {
             return;
         }
 
-        settings.JoystickPort1Device = Math.Clamp(JoyPort1ComboBox.SelectedIndex, 0, 2);
-        settings.JoystickPort2Device = Math.Clamp(JoyPort2ComboBox.SelectedIndex, 0, 1);
-        settings.JoystickRapidFire = JoyRapidFireCheckBox.IsChecked == true;
-        settings.Save();
+        settings.Am7jEnabled = Am7jEnabledCheckBox.IsChecked == true;
+        if (Am7jPort1ComboBox.SelectedItem is GamepadDeviceChoice p1)
+        {
+            settings.Am7jPort1Source = p1.Id;
+        }
+
+        if (Am7jPort2ComboBox.SelectedItem is GamepadDeviceChoice p2)
+        {
+            settings.Am7jPort2Source = p2.Id;
+        }
+
+        settings.Am7jRapidFire = Am7jRapidFireCheckBox.IsChecked == true;
+        SaveAndApplyGamepadSettings();
+    }
+
+    private void OnOpenAm7jReferenceClick(object? sender, RoutedEventArgs args)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "http://www.maroon.dti.ne.jp/youkan/mz700/joy_am7j.html")
+            {
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception)
+        {
+        }
     }
 
     // --- Capture tab handlers ------------------------------------------------

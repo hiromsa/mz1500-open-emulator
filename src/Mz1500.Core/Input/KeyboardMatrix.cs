@@ -53,6 +53,9 @@ public sealed class KeyboardMatrix
         return keyState[vk] || gamepadState[vk];
     }
 
+    /// <summary>Returns true if the virtual key is pressed on the physical keyboard layer.</summary>
+    public bool IsPhysicalKeyPressed(int virtualKeyCode) => keyState[virtualKeyCode & 0xFF];
+
     /// <summary>
     /// Replaces the set of virtual keys currently held by a mapped game controller.
     /// Kept separate from <see cref="SetKey"/> so physical keyboard and controller

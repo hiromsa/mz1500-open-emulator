@@ -34,7 +34,10 @@ public class EmulatorSettingsTests
             Assert.False(settings.FloppyInterfaceEnabled);
             Assert.True(settings.CmosRamEnabled);
             Assert.True(settings.RamFileEnabled);
-            Assert.Equal(0, settings.JoystickPort1Device);
+            Assert.False(settings.Am7jEnabled);
+            Assert.Equal(WindowsGamepadReader.AutoDeviceId, settings.Am7jPort1Source);
+            Assert.Equal(GamepadInputEngine.Am7jDisabledSource, settings.Am7jPort2Source);
+            Assert.False(settings.Am7jRapidFire);
             Assert.Equal(VideoRecordingBackend.BuiltIn, settings.RecordingBackend);
             Assert.Equal(60, settings.FfmpegFramerate);
             Assert.True(settings.RewindEnabled);
@@ -100,9 +103,10 @@ public class EmulatorSettingsTests
                 FloppyInterfaceEnabled = true,
                 CmosRamEnabled = false,
                 RamFileEnabled = false,
-                JoystickPort1Device = 2,
-                JoystickPort2Device = 1,
-                JoystickRapidFire = true,
+                Am7jEnabled = true,
+                Am7jPort1Source = GamepadInputEngine.Am7jKeyboardSource,
+                Am7jPort2Source = "xinput:1",
+                Am7jRapidFire = true,
                 RecordingBackend = VideoRecordingBackend.Ffmpeg,
                 FfmpegPath = @"C:\tools\ffmpeg.exe",
                 FfmpegFramerate = 30,
@@ -165,9 +169,10 @@ public class EmulatorSettingsTests
             Assert.True(loaded.FloppyInterfaceEnabled);
             Assert.False(loaded.CmosRamEnabled);
             Assert.False(loaded.RamFileEnabled);
-            Assert.Equal(2, loaded.JoystickPort1Device);
-            Assert.Equal(1, loaded.JoystickPort2Device);
-            Assert.True(loaded.JoystickRapidFire);
+            Assert.True(loaded.Am7jEnabled);
+            Assert.Equal(GamepadInputEngine.Am7jKeyboardSource, loaded.Am7jPort1Source);
+            Assert.Equal("xinput:1", loaded.Am7jPort2Source);
+            Assert.True(loaded.Am7jRapidFire);
             Assert.Equal(VideoRecordingBackend.Ffmpeg, loaded.RecordingBackend);
             Assert.Equal(@"C:\tools\ffmpeg.exe", loaded.FfmpegPath);
             Assert.Equal(30, loaded.FfmpegFramerate);

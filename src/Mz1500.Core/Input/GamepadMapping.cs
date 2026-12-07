@@ -391,6 +391,15 @@ public sealed class GamepadKeyMapper
     private readonly long[] pressStartFrames = new long[ControlCount];
     private uint previousPressedMask;
 
+    /// <summary>Returns true when a rapid-fire input held since <paramref name="pressStartFrame"/> is in its active half-cycle.</summary>
+    public static bool IsRapidFirePulseOn(long frameNumber, long pressStartFrame, int rapidFireHz)
+    {
+        var periodFrames = Math.Max(2, (int)Math.Round(60.0 / Math.Clamp(rapidFireHz, 1, 30)));
+        var onFrames = Math.Max(1, periodFrames / 2);
+        var elapsed = Math.Max(0, frameNumber - pressStartFrame);
+        return (elapsed % periodFrames) < onFrames;
+    }
+
     public void Reset()
     {
         previousPressedMask = 0;
@@ -432,8 +441,6 @@ public sealed class GamepadKeyMapper
 
         previousPressedMask = effectiveMask;
 
-        var periodFrames = Math.Max(2, (int)Math.Round(60.0 / Math.Clamp(rapidFireHz, 1, 30)));
-        var onFrames = Math.Max(1, periodFrames / 2);
         var count = 0;
 
         for (var i = 0; i < profile.Bindings.Count; i++)
@@ -459,13 +466,9 @@ public sealed class GamepadKeyMapper
                 continue;
             }
 
-            if (binding.RapidFire)
+            if (binding.RapidFire && !IsRapidFirePulseOn(frameNumber, pressStartFrames[controlIndex], rapidFireHz))
             {
-                var elapsed = Math.Max(0, frameNumber - pressStartFrames[controlIndex]);
-                if ((elapsed % periodFrames) >= onFrames)
-                {
-                    continue;
-                }
+                continue;
             }
 
             count = AppendUnique(outputVirtualKeys, count, binding.VirtualKeyCode);

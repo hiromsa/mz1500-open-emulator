@@ -107,7 +107,7 @@ public partial class MainWindow : Window
             FastForwardCondition = () =>
                 (settings.TapeFastLoad && machine.DataRecorder.IsRemote && machine.DataRecorder.IsPlaying)
                 || (settings.QdFastLoad && machine.QuickDisk.IsActiveIo),
-            BeforeFrame = frame => gamepadEngine.UpdateFrame(machine.Keyboard, frame, isHostWindowActive),
+            BeforeFrame = frame => gamepadEngine.UpdateFrame(machine.Keyboard, machine.Am7j, frame, isHostWindowActive),
         };
 
         // the audio output may be unavailable (no sound device): run silent then
@@ -1494,6 +1494,12 @@ public partial class MainWindow : Window
             settings.GamepadRapidFireHz,
             settings.GamepadAllowBackgroundInput,
             settings.GetActiveGamepadProfile());
+        gamepadEngine.UpdateAm7jConfiguration(
+            settings.Am7jEnabled,
+            settings.Am7jPort1Source,
+            settings.Am7jPort2Source,
+            settings.Am7jRapidFire);
+        runner.Post(() => machine.Am7j.Enabled = settings.Am7jEnabled);
     }
 
     /// <summary>Opens (or focuses) the non-modal settings dialog.</summary>

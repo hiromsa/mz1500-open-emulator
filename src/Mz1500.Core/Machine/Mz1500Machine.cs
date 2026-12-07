@@ -54,6 +54,9 @@ public sealed class Mz1500Machine
     /// <summary>Keyboard matrix read through the 8255.</summary>
     public KeyboardMatrix Keyboard { get; } = new();
 
+    /// <summary>Optional AM7J ATARI joystick adapter connected to E008h.</summary>
+    public Am7jAdapter Am7j { get; } = new();
+
     /// <summary>Automated key typing (types a key sequence after a media insert).</summary>
     public KeyboardAutoTyper AutoKey { get; private set; } = null!;
 
@@ -220,6 +223,7 @@ public sealed class Mz1500Machine
         RamFile = new RamFileBoard(() => (byte)Cpu!.Registers.B);
 
         memoryBus = new Z80MemoryBus(Memory, Ppi, Pit, videoStatus);
+        videoStatus.SetJoystickAdapter(Am7j, () => Cpu!.TStatesElapsed);
         ioBus = CreateIoBus();
         Cpu = new Z80Cpu(memoryBus, ioBus);
 
@@ -399,6 +403,7 @@ public sealed class Mz1500Machine
         Pio.Reset();
         Opm.Reset();
         Keyboard.Reset();
+        Am7j.Reset();
         AutoKey.Cancel();
         Screen.Reset();
         Cpu.Reset();
@@ -982,6 +987,7 @@ public sealed class Mz1500Machine
         writer.Write(pc2Gate);
         writer.Write(FrameBuffer);
         videoStatus.SaveState(writer);
+        Am7j.SaveState(writer);
 
         Memory.SaveState(writer);
         Cpu.SaveState(writer);
@@ -1023,6 +1029,7 @@ public sealed class Mz1500Machine
         pc2Gate = reader.ReadBoolean();
         reader.ReadExactly(FrameBuffer);
         videoStatus.LoadState(reader);
+        Am7j.LoadState(reader);
 
         Memory.LoadState(reader);
         Cpu.LoadState(reader);

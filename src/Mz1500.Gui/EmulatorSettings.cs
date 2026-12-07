@@ -158,16 +158,19 @@ public sealed class EmulatorSettings
     /// <summary>Per-special-key custom Windows bindings keyed by MZ-1500 virtual key code.</summary>
     public Dictionary<int, HostKeyBinding> SpecialKeyOverrides { get; set; } = [];
 
-    // --- joystick options -----------------------------------------------------
+    // --- AM7J joystick adapter options ----------------------------------------
 
-    /// <summary>Selected device for joystick port 1 (0 = Disabled, 1 = Gamepad 1, 2 = Keyboard).</summary>
-    public int JoystickPort1Device { get; set; }
+    /// <summary>Enables the AM7J ATARI joystick adapter at E008h (requires AM7J-patched/aware software).</summary>
+    public bool Am7jEnabled { get; set; }
 
-    /// <summary>Selected device for joystick port 2 (0 = Disabled, 1 = Gamepad 2).</summary>
-    public int JoystickPort2Device { get; set; }
+    /// <summary>Input source for AM7J port 1 ("disabled", "auto", "keyboard", or controller device ID).</summary>
+    public string Am7jPort1Source { get; set; } = WindowsGamepadReader.AutoDeviceId;
 
-    /// <summary>Rapid fire for joystick triggers.</summary>
-    public bool JoystickRapidFire { get; set; }
+    /// <summary>Input source for AM7J port 2 ("disabled", "auto", "keyboard", or controller device ID).</summary>
+    public string Am7jPort2Source { get; set; } = GamepadInputEngine.Am7jDisabledSource;
+
+    /// <summary>Rapid fire for Trigger A / B on AM7J.</summary>
+    public bool Am7jRapidFire { get; set; }
 
     // --- game controller to keyboard mapping ----------------------------------
 
@@ -352,9 +355,12 @@ public sealed class EmulatorSettings
                             kv.Value is not null
                             && Enum.TryParse<Avalonia.Input.Key>(kv.Value.KeyName, out _)))
                     : [];
-                JoystickPort1Device = Math.Clamp(stored.JoystickPort1Device, 0, 2);
-                JoystickPort2Device = Math.Clamp(stored.JoystickPort2Device, 0, 1);
-                JoystickRapidFire = stored.JoystickRapidFire;
+                Am7jEnabled = stored.Am7jEnabled;
+                Am7jPort1Source = GamepadInputEngine.NormalizeAm7jSource(
+                    stored.Am7jPort1Source, WindowsGamepadReader.AutoDeviceId);
+                Am7jPort2Source = GamepadInputEngine.NormalizeAm7jSource(
+                    stored.Am7jPort2Source, GamepadInputEngine.Am7jDisabledSource);
+                Am7jRapidFire = stored.Am7jRapidFire;
                 GamepadEnabled = stored.GamepadEnabled;
                 GamepadDeviceId = string.IsNullOrWhiteSpace(stored.GamepadDeviceId)
                     ? WindowsGamepadReader.AutoDeviceId

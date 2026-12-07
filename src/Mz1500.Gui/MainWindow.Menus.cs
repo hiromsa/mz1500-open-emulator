@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Mz1500.Core.Input;
 using Mz1500.Core.Sound;
 
 namespace Mz1500.Gui;
@@ -575,15 +576,34 @@ public partial class MainWindow
         var enableLabel = settings.GamepadEnabled ? "ON" : "OFF";
         GamepadStatusMenuItem.Header = $"コントローラー: {enableLabel} ({deviceState}) | {activeName}";
 
-        var p1 = settings.JoystickPort1Device switch
+        Am7jEnabledMenuItem.IsChecked = settings.Am7jEnabled;
+        if (!settings.Am7jEnabled)
         {
-            1 => "ゲームパッド 1",
-            2 => "キーボード",
-            _ => "無効",
-        };
-        var p2 = settings.JoystickPort2Device == 1 ? "ゲームパッド 2" : "無効";
-        var rapid = settings.JoystickRapidFire ? " | 連射: ON" : string.Empty;
-        InputJoystickSummaryMenuItem.Header = $"MZ-1X03 (Coming Soon): P1={p1}, P2={p2}{rapid}";
+            InputAm7jSummaryMenuItem.Header = "AM7J: OFF (通常動作)";
+        }
+        else
+        {
+            static string FormatSource(string src) => src switch
+            {
+                var s when string.Equals(s, GamepadInputEngine.Am7jDisabledSource, StringComparison.OrdinalIgnoreCase) => "未使用",
+                var s when string.Equals(s, GamepadInputEngine.Am7jKeyboardSource, StringComparison.OrdinalIgnoreCase) => "キーボード",
+                var s when string.Equals(s, WindowsGamepadReader.AutoDeviceId, StringComparison.OrdinalIgnoreCase) => "自動",
+                _ => src,
+            };
+            var rapid = settings.Am7jRapidFire ? " | 連射: ON" : string.Empty;
+            InputAm7jSummaryMenuItem.Header =
+                $"AM7J: ON (1P={FormatSource(settings.Am7jPort1Source)}, 2P={FormatSource(settings.Am7jPort2Source)}{rapid})";
+        }
+    }
+
+    private void OnToggleAm7jEnabledClick(object? sender, RoutedEventArgs args)
+    {
+        var enabled = Am7jEnabledMenuItem.IsChecked == true;
+        settings.Am7jEnabled = enabled;
+        settings.Save();
+        ApplyGamepadSettings();
+        RefreshSettingsWindowIfOpen();
+        StatusText.Text = $"AM7J adapter: {(enabled ? "ON" : "OFF")}";
     }
 
     private void OnToggleGamepadEnabledClick(object? sender, RoutedEventArgs args)
