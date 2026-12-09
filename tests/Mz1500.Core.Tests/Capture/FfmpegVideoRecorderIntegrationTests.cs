@@ -165,37 +165,26 @@ public class FfmpegVideoRecorderIntegrationTests(ITestOutputHelper output)
             recorder.Start(outputPath);
 
             var frame = new byte[320 * 200 * 4];
-            const int frameCount = 300; // about 5-12 seconds of wall clock time
-            var audioBuffer = new float[801 * 2];
-            var stopwatch = Stopwatch.StartNew();
+            const int frameCount = 300; // ~5 seconds at 59.93 fps
+            var audioBuffer = new float[1024 * 2];
             var suppliedPairs = 0L;
+            var samplesPerFrame = (double)HardwareConstants.TStatesPerFrame * SoundSystem.DefaultSampleRate / HardwareConstants.CpuClockHz;
+            var remainder = 0.0;
             for (var i = 0; i < frameCount; i++)
             {
                 Array.Fill(frame, (byte)(i % 8));
                 recorder.SubmitFrame(frame);
 
-                // generate the audio in step with wall clock time: the machine
-                // produces its samples at a real time pace as well
-                var targetPairs = (long)(stopwatch.Elapsed.TotalSeconds * SoundSystem.DefaultSampleRate);
-                while (suppliedPairs < targetPairs)
-                {
-                    var count = (int)Math.Min(801, targetPairs - suppliedPairs);
-                    FillBeep(audioBuffer, count, suppliedPairs);
-                    recorder.AudioTap.Write(audioBuffer.AsSpan(0, count * 2));
-                    suppliedPairs += count;
-                }
-
-                await Task.Delay(16);
-            }
-
-            // let the remaining wall-clock audio through
-            var remainingPairs = (long)(stopwatch.Elapsed.TotalSeconds * SoundSystem.DefaultSampleRate) - suppliedPairs;
-            if (remainingPairs > 0)
-            {
-                var count = (int)Math.Min(remainingPairs, audioBuffer.Length / 2);
+                // generate one video frame's worth of audio (with fractional sample accumulation),
+                // matching how the emulator supplies audio to the recording tap
+                var total = samplesPerFrame + remainder;
+                var count = (int)Math.Floor(total + 1e-9);
+                remainder = total - count;
                 FillBeep(audioBuffer, count, suppliedPairs);
                 recorder.AudioTap.Write(audioBuffer.AsSpan(0, count * 2));
                 suppliedPairs += count;
+
+                await Task.Delay(8);
             }
 
             await recorder.StopAsync();

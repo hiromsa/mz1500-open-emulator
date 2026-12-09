@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly EmulatorRunner runner;
     private readonly MachineAudioOutput? audio;
     private readonly RecentFileHistory qdHistory = new();
+    private readonly RecentFileHistory tapeHistory = RecentFileHistory.ForTape();
     private readonly RecentFileHistory[] fdHistories =
     [
         RecentFileHistory.ForFloppyDrive(0),
@@ -39,9 +40,14 @@ public partial class MainWindow : Window
     private string? activeLibraryTapeKey;
     private string? activeLibraryQdGroupId;
 
-    // dynamic group items and recent file items of the QD menu (tracked for removal on rebuild)
+    // dynamic group items and recent file items of the QD / Tape menus (tracked for removal on rebuild)
     private readonly List<Control> qdGroupMenuItems = [];
     private readonly List<Control> qdHistoryMenuItems = [];
+    private readonly List<Control> tapeHistoryMenuItems = [];
+    private string? lastTapeStatusTip;
+    private string? lastQdStatusTip;
+    private string? lastFd1StatusTip;
+    private string? lastFd2StatusTip;
     private static readonly string[] FloppyExtensions =
     [
         "d88", "d77", "d8e", "1dd", "2d", "hdm", "hd5", "hd4", "hdb", "dd9", "dd6", "xdf", "sf7", "img", "fdi",
@@ -134,14 +140,17 @@ public partial class MainWindow : Window
         };
         isHostWindowActive = IsActive;
         qdHistory.Load();
+        tapeHistory.Load();
         fdHistories[0].Load();
         fdHistories[1].Load();
         mediaLibrary.Load(settings.LibraryDirectory);
         mediaLibrary.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshQdDynamicMenus);
         ApplyStoredVolumes();
         RefreshQdDynamicMenus();
+        RebuildTapeHistoryMenu();
         RefreshFloppyMenus(0);
         RefreshFloppyMenus(1);
+        UpdateMediaIndicators();
 
         LoadColorPalette();
         ComposePaletteLookup();
@@ -494,6 +503,7 @@ public partial class MainWindow : Window
             ? tapeLampOnBrush
             : lampOffBrush;
         UpdateTapeAndQdMenuStatus();
+        UpdateMediaIndicators();
         UpdateRecordingIndicator();
     }
 
@@ -1281,6 +1291,7 @@ public partial class MainWindow : Window
     {
         MainMenu.Close();
         QdMenu.IsSubMenuOpen = false;
+        TapeMenu.IsSubMenuOpen = false;
         OverflowMenuItem.IsSubMenuOpen = false;
     }
 
@@ -1740,6 +1751,13 @@ public partial class MainWindow : Window
                     }
                 });
                 activeLibraryTapeKey = item.SessionKey;
+                if (!item.IsFromArchive)
+                {
+                    tapeHistory.Add(item.FilePath);
+                    tapeHistory.Save();
+                }
+
+                RebuildTapeHistoryMenu();
                 sessionTracker.OnMediaInserted(item.SessionKey);
                 RefreshStateMenus();
                 StatusText.Text = $"Tape inserted: {group.Title} [{item.DisplayLabel}]";
@@ -2003,6 +2021,60 @@ public partial class MainWindow : Window
         qdHistoryMenuItems.Add(item);
     }
 
+    private void RebuildTapeHistoryMenu()
+    {
+        foreach (var item in tapeHistoryMenuItems)
+        {
+            TapeMenu.Items.Remove(item);
+        }
+        tapeHistoryMenuItems.Clear();
+
+        AddTapeHistoryItem(new Separator());
+
+        if (tapeHistory.Paths.Count == 0)
+        {
+            AddTapeHistoryItem(new MenuItem { Header = "(No history)", IsEnabled = false });
+            return;
+        }
+
+        var insertedPath = machine.DataRecorder.FilePath;
+        for (var i = 0; i < tapeHistory.Paths.Count; i++)
+        {
+            var path = tapeHistory.Paths[i];
+            var isAvailable = File.Exists(path);
+            var item = new MenuItem
+            {
+                Icon = MenuGlyphIcon.Create(MenuIcons.Tape, MenuCategory.Standard),
+                Header = $"_{(i + 1) % 10}. {EscapeMenuHeader(Path.GetFileName(path))}",
+                IsEnabled = isAvailable,
+                ToggleType = MenuItemToggleType.Radio,
+                StaysOpenOnClick = false,
+                IsChecked = isAvailable &&
+                    machine.DataRecorder.IsPlaying &&
+                    string.Equals(path, insertedPath, StringComparison.OrdinalIgnoreCase),
+                Tag = path,
+            };
+            ToolTip.SetTip(item, path);
+            item.Click += OnTapeHistoryClick;
+            AddTapeHistoryItem(item);
+        }
+    }
+
+    private void AddTapeHistoryItem(Control item)
+    {
+        TapeMenu.Items.Add(item);
+        tapeHistoryMenuItems.Add(item);
+    }
+
+    private void OnTapeHistoryClick(object? sender, RoutedEventArgs args)
+    {
+        if (sender is MenuItem { Tag: string path })
+        {
+            InsertTapeFile(path);
+            CloseTopMenus();
+        }
+    }
+
     /// <summary>Doubles underscores so file names do not introduce access keys.</summary>
     private static string EscapeMenuHeader(string text) => text.Replace("_", "__");
 
@@ -2031,9 +2103,12 @@ public partial class MainWindow : Window
                 }
             }
         });
+        tapeHistory.Add(path);
+        tapeHistory.Save();
         sessionTracker.OnMediaInserted(path);
         activeLibraryTapeKey = path;
         mediaLibraryWindow?.RefreshActiveHighlights();
+        RebuildTapeHistoryMenu();
         RefreshStateMenus();
         StatusText.Text = $"Tape inserted: {Path.GetFileName(path)}";
     }
@@ -2056,6 +2131,7 @@ public partial class MainWindow : Window
         runner.Invoke(machine.DataRecorder.CloseTape);
         activeLibraryTapeKey = null;
         mediaLibraryWindow?.RefreshActiveHighlights();
+        RebuildTapeHistoryMenu();
         StatusText.Text = "Tape ejected";
     }
 
@@ -2120,6 +2196,71 @@ public partial class MainWindow : Window
         TapeStatusMenuItem.Header = $"Playback: {playText} | Rec: {rec.RecordedFileCount} file(s) ({rec.RecordedBytesCount} B)";
     }
 
+    private void UpdateMediaIndicators()
+    {
+        var tapeInserted = machine.DataRecorder.IsPlaying;
+        var tapePath = machine.DataRecorder.FilePath ?? activeLibraryTapeKey;
+        ApplyMediaIndicator(
+            TapeStatusPanel, TapeInsertedIcon, TapeStatusLabel,
+            "Tape", tapeInserted, tapePath, ref lastTapeStatusTip);
+
+        var qdInserted = machine.QuickDisk.IsInserted;
+        var qdPath = machine.QuickDisk.FilePath ?? activeLibraryQdKey;
+        ApplyMediaIndicator(
+            QdStatusPanel, QdInsertedIcon, QdStatusLabel,
+            "QD", qdInserted, qdPath, ref lastQdStatusTip);
+
+        var fd1 = machine.FloppyController.GetDisk(0);
+        ApplyMediaIndicator(
+            Fd1StatusPanel, Fd1InsertedIcon, Fd1StatusLabel,
+            "FD1", fd1.Inserted, fd1.FilePath, ref lastFd1StatusTip);
+
+        var fd2 = machine.FloppyController.GetDisk(1);
+        ApplyMediaIndicator(
+            Fd2StatusPanel, Fd2InsertedIcon, Fd2StatusLabel,
+            "FD2", fd2.Inserted, fd2.FilePath, ref lastFd2StatusTip);
+    }
+
+    private static void ApplyMediaIndicator(
+        StackPanel panel,
+        Control icon,
+        TextBlock label,
+        string driveName,
+        bool inserted,
+        string? mediaPath,
+        ref string? lastTip)
+    {
+        string tip;
+        if (inserted)
+        {
+            var fileName = !string.IsNullOrWhiteSpace(mediaPath)
+                ? Path.GetFileName(mediaPath)
+                : "(Loaded)";
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = mediaPath!;
+            }
+
+            tip = !string.IsNullOrWhiteSpace(mediaPath) && !string.Equals(fileName, mediaPath, StringComparison.Ordinal)
+                ? $"{driveName}: {fileName}\n{mediaPath}"
+                : $"{driveName}: {fileName}";
+        }
+        else
+        {
+            tip = $"{driveName}: (Empty)";
+        }
+
+        if (string.Equals(lastTip, tip, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        lastTip = tip;
+        icon.IsVisible = inserted;
+        label.Opacity = inserted ? 1.0 : 0.6;
+        ToolTip.SetTip(panel, tip);
+    }
+
     private async Task<string?> PickFile(string title, params string[] extensions)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -2154,6 +2295,7 @@ public partial class MainWindow : Window
         });
         activeLibraryTapeKey = null;
         mediaLibraryWindow?.RefreshActiveHighlights();
+        RebuildTapeHistoryMenu();
         if (!runner.Paused)
         {
             audio?.Start();

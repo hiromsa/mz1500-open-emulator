@@ -36,11 +36,10 @@ public static class FfmpegRecordingArguments
 
             // video input (input 0, standard input): the rawvideo stream
             // analysis reads one frame, so the video must be fed right away.
-            // Wallclock timestamps tie the video timeline to the arrival time
-            // of every frame, which keeps it in step with the audio file
-            // (also recorded at a real time pace) even when a frame is slow
+            // Fixed-rate timestamps keep the video timeline locked to the
+            // submitted frame count, matching the audio sample timeline even
+            // across pauses, turbo loading, or frame-rate variations.
             "-f", "rawvideo",
-            "-use_wallclock_as_timestamps", "1",
             "-pixel_format", "bgra",
             "-video_size", $"{width}x{height}",
             "-framerate", videoFramerate.ToString("0.####", CultureInfo.InvariantCulture),

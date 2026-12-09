@@ -281,23 +281,35 @@ public sealed class EmulatorRunner : IDisposable
                                FastForwardCondition?.Invoke() == true);
 
                         var batchDuration = Math.Clamp(stopwatch.Elapsed.TotalSeconds - batchStart, 0.002, 0.030);
+                        var endTapePos = Machine.DataRecorder.TapePosition;
                         if (tapeWasActive &&
                             Machine.TapeAudio.LeftGain > 0.0 &&
                             !Machine.TapeAudio.IsMonitorMuted &&
-                            Machine.DataRecorder.TapePosition > startTapePos)
+                            endTapePos > startTapePos)
                         {
                             var pairs = (int)Math.Round(Machine.Sound.SampleRate * batchDuration);
+                            var tapeGain = (float)Machine.TapeAudio.LeftGain;
                             Machine.Sound.PushTapeTurboMonitorAudio(
                                 Machine.DataRecorder.WaveformSpan,
                                 startTapePos,
-                                Machine.DataRecorder.TapePosition,
+                                endTapePos,
                                 pairs,
-                                (float)Machine.TapeAudio.LeftGain);
+                                tapeGain);
+                            Machine.Sound.PushTurboRecordingFrameAudio(
+                                Machine.DataRecorder.WaveformSpan,
+                                startTapePos,
+                                endTapePos,
+                                tapeGain);
                         }
                         else
                         {
                             // Drop fast-forwarded audio samples so subsequent normal sounds (e.g. BEEP) play without buffer lag.
                             Machine.Sound.ClearOutputBuffer();
+                            Machine.Sound.PushTurboRecordingFrameAudio(
+                                ReadOnlySpan<byte>.Empty,
+                                0,
+                                0,
+                                0f);
                         }
                     }
                     finally

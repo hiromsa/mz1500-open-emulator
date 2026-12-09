@@ -39,13 +39,12 @@ public class FfmpegRecordingArgumentsTests
     }
 
     [Fact]
-    public void BuildVideoOnly_WallclockTimestampsKeepVideoAndAudioInStep()
+    public void BuildVideoOnly_UsesFixedFramerateWithoutWallclockTimestamps()
     {
-        // the video timeline is the frame arrival time; the audio timeline is
-        // the sample count of the WAV file. Both track real time, which is
-        // what keeps sound and picture synchronized in the merged file
-        var index = Array.IndexOf(arguments, "-use_wallclock_as_timestamps");
-        Assert.Equal("1", arguments[index + 1]);
+        // fixed-rate timestamps keep the video timeline locked to the submitted
+        // frame count so pauses, turbo loading, and frame-rate dips stay in sync
+        // with the audio sample timeline
+        Assert.DoesNotContain("-use_wallclock_as_timestamps", arguments);
     }
 
     [Fact]

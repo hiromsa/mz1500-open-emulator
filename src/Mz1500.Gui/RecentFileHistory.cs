@@ -109,4 +109,11 @@ public sealed class RecentFileHistory
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Mz1500Emulator",
             $"recent_fd{driveIndex + 1}.json"));
+
+    /// <summary>Creates a history store for cassette tape images.</summary>
+    public static RecentFileHistory ForTape() =>
+        new(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Mz1500Emulator",
+            "recent_tape.json"));
 }

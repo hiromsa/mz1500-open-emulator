@@ -42,7 +42,7 @@ public sealed class FfmpegVideoRecorder : IVideoRecorder
     /// scaled by the configured recording resolution).</summary>
     public int FrameHeight { get; }
 
-    private const int VideoQueueCapacity = 8;          // frames buffered while ffmpeg writes
+    private const int VideoQueueCapacity = 32;         // frames buffered while ffmpeg writes
     private const int AudioDrainFloats = 4800;         // 100 ms of 48 kHz stereo
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MergeTimeout = TimeSpan.FromSeconds(120);

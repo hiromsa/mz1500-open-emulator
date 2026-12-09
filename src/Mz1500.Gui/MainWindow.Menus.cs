@@ -512,6 +512,7 @@ public partial class MainWindow
         TapeFastLoadMenuItem.IsChecked = settings.TapeFastLoad;
         TapeAutoKeyMenuItem.IsChecked = settings.TapeAutoKeyEnabled;
         TapeMztDropMenuItem.IsChecked = settings.MztDropToTape;
+        RebuildTapeHistoryMenu();
     }
 
     private void OnToggleTapeFastLoadClick(object? sender, RoutedEventArgs args)

@@ -87,4 +87,61 @@ public class SoundSystemRecordingTapTests
         Assert.Equal(0, sound.AvailableSamples);
         Assert.Equal(0, sound.Read(new float[100000]));
     }
+
+    [Fact]
+    public void PushTurboRecordingFrameAudio_MatchesVideoFrameTimelineAcrossNormalAndTurboMix()
+    {
+        var (sound, chip) = CreateSound();
+        var tap = new RecordingAudioTap(capacityFloats: 1_000_000);
+        sound.SetRecordingTap(tap);
+
+        // 1) Normal frames
+        chip.WriteData(0x90);
+        const int normalFrames1 = 20;
+        long tState = 0;
+        for (var i = 0; i < normalFrames1; i++)
+        {
+            tState += HardwareConstants.TStatesPerFrame;
+            sound.AdvanceTo(tState);
+        }
+
+        // 2) Turbo frames (64x fast-forward per frame: suppressed synthesis + turbo audio/silence)
+        var waveform = new byte[4096];
+        for (var i = 0; i < waveform.Length; i++)
+        {
+            waveform[i] = (byte)((i & 8) != 0 ? 0xFF : 0x00);
+        }
+
+        sound.SuppressSynthesis = true;
+        const int turboFrames = 50;
+        for (var i = 0; i < turboFrames; i++)
+        {
+            tState += HardwareConstants.TStatesPerFrame * 16;
+            sound.AdvanceTo(tState);
+            if (i < 25)
+            {
+                sound.PushTurboRecordingFrameAudio(waveform, 0, waveform.Length, 0.4f);
+            }
+            else
+            {
+                sound.PushTurboRecordingFrameAudio(ReadOnlySpan<byte>.Empty, 0, 0, 0f);
+            }
+        }
+        sound.SuppressSynthesis = false;
+
+        // 3) Resume normal frames
+        const int normalFrames2 = 20;
+        for (var i = 0; i < normalFrames2; i++)
+        {
+            tState += HardwareConstants.TStatesPerFrame;
+            sound.AdvanceTo(tState);
+        }
+
+        var totalOutputFrames = normalFrames1 + turboFrames + normalFrames2;
+        var expectedPairs = totalOutputFrames *
+            ((double)HardwareConstants.TStatesPerFrame * sound.SampleRate / HardwareConstants.CpuClockHz);
+
+        var actualPairs = tap.AvailablePairs;
+        Assert.InRange(Math.Abs(actualPairs - expectedPairs), 0.0, 2.0);
+    }
 }

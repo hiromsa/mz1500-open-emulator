@@ -1,4 +1,5 @@
 using Mz1500.Core.Capture;
+using Mz1500.Core.Machine;
 using Mz1500.Core.Sound.Reverb;
 
 namespace Mz1500.Core.Sound;
@@ -19,6 +20,7 @@ public sealed class SoundSystem
 
     private readonly SoundMixer mixer;
     private readonly double tStatesPerSample;
+    private readonly double samplesPerFrame;
     private readonly float[] ring; // stereo interleaved floats
     private readonly int capacity;
     private readonly int[] mixBuffer = new int[MaxBatchSamples * 2];
@@ -26,9 +28,13 @@ public sealed class SoundSystem
     private readonly List<ISoundEffect> effects = [];
     private readonly float[] tapBuffer = new float[MaxBatchSamples * 2];
     private RecordingAudioTap? recordingTap;
+    private double recordingTurboSampleRemainder;
     private float turboDcPrevIn;
     private float turboDcPrevOut;
     private float turboLpfState;
+    private float recordingTurboDcPrevIn;
+    private float recordingTurboDcPrevOut;
+    private float recordingTurboLpfState;
     private readonly object gate = new();
 
     private long samplesGenerated;
@@ -66,6 +72,7 @@ public sealed class SoundSystem
         this.mixer = mixer;
         SampleRate = sampleRateHz;
         tStatesPerSample = cpuClockHz / sampleRateHz;
+        samplesPerFrame = HardwareConstants.TStatesPerFrame / tStatesPerSample;
         capacity = sampleRateHz * BufferSeconds;
         ring = new float[capacity * 2];
         mixer.Initialize(sampleRateHz);
@@ -103,6 +110,10 @@ public sealed class SoundSystem
         turboDcPrevIn = 0f;
         turboDcPrevOut = 0f;
         turboLpfState = 0f;
+        recordingTurboSampleRemainder = 0.0;
+        recordingTurboDcPrevIn = 0f;
+        recordingTurboDcPrevOut = 0f;
+        recordingTurboLpfState = 0f;
         mixer.Reset();
         foreach (var effect in effects)
         {
@@ -120,6 +131,10 @@ public sealed class SoundSystem
         lock (gate)
         {
             recordingTap = tap;
+            recordingTurboSampleRemainder = 0.0;
+            recordingTurboDcPrevIn = 0f;
+            recordingTurboDcPrevOut = 0f;
+            recordingTurboLpfState = 0f;
         }
     }
 
@@ -272,25 +287,103 @@ public sealed class SoundSystem
 
             var pairsToWrite = Math.Min(samplePairs, Math.Min(capacity - storedPairs, maxTurboBuffered - storedPairs));
             var baseScale = tapeGain * (4000f / 32768f) * masterVolume;
-            const float dcR = 0.995f;
-            const float lpfAlpha = 0.25f;
 
             for (var i = 0; i < pairsToWrite; i++)
             {
-                var srcIndex = clampedStart + (int)((long)i * span / Math.Max(1, pairsToWrite));
-                var raw = (waveform[srcIndex] & 0x80) != 0 ? 1f : -1f;
-                var dc = raw - turboDcPrevIn + dcR * turboDcPrevOut;
-                turboDcPrevIn = raw;
-                turboDcPrevOut = dc;
-                turboLpfState += lpfAlpha * (dc - turboLpfState);
-
-                var sample = Math.Clamp(turboLpfState * baseScale, -1f, 1f);
+                var sample = SynthesizeNextTapeTurboSample(
+                    waveform, clampedStart, span, i, pairsToWrite, baseScale,
+                    ref turboDcPrevIn, ref turboDcPrevOut, ref turboLpfState);
                 var tail = (head + storedPairs) % capacity;
                 ring[tail * 2] = sample;
                 ring[tail * 2 + 1] = sample;
                 storedPairs++;
             }
         }
+    }
+
+    /// <summary>
+    /// Emits exactly one video frame's worth of audio (tape turbo sound if active,
+    /// or silence otherwise) into the recording tap so the audio timeline stays
+    /// sample-accurate with submitted video frames during fast-forward bursts.
+    /// </summary>
+    public void PushTurboRecordingFrameAudio(
+        ReadOnlySpan<byte> waveform,
+        int startPos,
+        int endPos,
+        float tapeGain)
+    {
+        lock (gate)
+        {
+            var tap = recordingTap;
+            if (tap is null)
+            {
+                return;
+            }
+
+            var total = samplesPerFrame + recordingTurboSampleRemainder;
+            var totalPairs = (int)Math.Floor(total + 1e-9);
+            recordingTurboSampleRemainder = total - totalPairs;
+            if (totalPairs <= 0)
+            {
+                return;
+            }
+
+            var hasTapeAudio = tapeGain > 0f && masterVolume > 0f && waveform.Length > 0 && endPos > startPos;
+            var clampedStart = hasTapeAudio ? Math.Clamp(startPos, 0, waveform.Length - 1) : 0;
+            var clampedEnd = hasTapeAudio ? Math.Clamp(endPos, clampedStart + 1, waveform.Length) : 0;
+            var span = clampedEnd - clampedStart;
+            var baseScale = tapeGain * (4000f / 32768f) * masterVolume;
+
+            var written = 0;
+            while (written < totalPairs)
+            {
+                var batch = Math.Min(MaxBatchSamples, totalPairs - written);
+                if (hasTapeAudio)
+                {
+                    for (var i = 0; i < batch; i++)
+                    {
+                        var sample = SynthesizeNextTapeTurboSample(
+                            waveform, clampedStart, span, written + i, totalPairs, baseScale,
+                            ref recordingTurboDcPrevIn, ref recordingTurboDcPrevOut, ref recordingTurboLpfState);
+                        tapBuffer[2 * i] = sample;
+                        tapBuffer[2 * i + 1] = sample;
+                    }
+                }
+                else
+                {
+                    Array.Clear(tapBuffer, 0, batch * 2);
+                    recordingTurboDcPrevIn = 0f;
+                    recordingTurboDcPrevOut = 0f;
+                    recordingTurboLpfState = 0f;
+                }
+
+                tap.Write(tapBuffer.AsSpan(0, batch * 2));
+                written += batch;
+            }
+        }
+    }
+
+    private static float SynthesizeNextTapeTurboSample(
+        ReadOnlySpan<byte> waveform,
+        int clampedStart,
+        int span,
+        int index,
+        int totalPairs,
+        float baseScale,
+        ref float dcPrevIn,
+        ref float dcPrevOut,
+        ref float lpfState)
+    {
+        const float dcR = 0.995f;
+        const float lpfAlpha = 0.25f;
+
+        var srcIndex = clampedStart + (int)((long)index * span / Math.Max(1, totalPairs));
+        var raw = (waveform[srcIndex] & 0x80) != 0 ? 1f : -1f;
+        var dc = raw - dcPrevIn + dcR * dcPrevOut;
+        dcPrevIn = raw;
+        dcPrevOut = dc;
+        lpfState += lpfAlpha * (dc - lpfState);
+        return Math.Clamp(lpfState * baseScale, -1f, 1f);
     }
 
     private void PushSamples(int[] source, int pairs)

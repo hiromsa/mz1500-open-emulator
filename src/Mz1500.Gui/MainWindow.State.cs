@@ -271,6 +271,7 @@ public partial class MainWindow
 
         RefreshQdMenuState();
         RebuildQdHistoryMenu();
+        RebuildTapeHistoryMenu();
         RefreshFloppyMenus(0);
         RefreshFloppyMenus(1);
         RefreshStateMenus();

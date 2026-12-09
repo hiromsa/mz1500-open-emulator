@@ -999,28 +999,32 @@
                     </StackPanel>
 
                     <!-- Cassette tape motor lamp -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                ToolTip.Tip="Cassette Tape Motor / Playback">
-                        <TextBlock Text="TAPE" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                    <StackPanel x:Name="TapeStatusPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="Tape: (Empty)">
+                        <local:MenuGlyphIcon x:Name="TapeInsertedIcon" Data="{x:Static local:MenuIcons.Tape}" Category="Standard" Width="12" Height="12" Margin="0,0,4,0" IsVisible="False"/>
+                        <TextBlock x:Name="TapeStatusLabel" Text="TAPE" VerticalAlignment="Center" FontSize="11" Opacity="0.6"/>
                         <Ellipse x:Name="TapeLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
                     </StackPanel>
 
                     <!-- Quick disk access lamp -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                ToolTip.Tip="Quick Disk Drive Access">
-                        <TextBlock Text="QD" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                    <StackPanel x:Name="QdStatusPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="QD: (Empty)">
+                        <local:MenuGlyphIcon x:Name="QdInsertedIcon" Data="{x:Static local:MenuIcons.QuickDisk}" Category="Standard" Width="12" Height="12" Margin="0,0,4,0" IsVisible="False"/>
+                        <TextBlock x:Name="QdStatusLabel" Text="QD" VerticalAlignment="Center" FontSize="11" Opacity="0.6"/>
                         <Ellipse x:Name="QdAccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
                     </StackPanel>
 
                     <!-- Floppy disk drive access lamps -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                ToolTip.Tip="Floppy Disk Drive 1 Access">
-                        <TextBlock Text="FD1" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                    <StackPanel x:Name="Fd1StatusPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="FD1: (Empty)">
+                        <local:MenuGlyphIcon x:Name="Fd1InsertedIcon" Data="{x:Static local:MenuIcons.Floppy}" Category="Expansion" Width="12" Height="12" Margin="0,0,4,0" IsVisible="False"/>
+                        <TextBlock x:Name="Fd1StatusLabel" Text="FD1" VerticalAlignment="Center" FontSize="11" Opacity="0.6"/>
                         <Ellipse x:Name="Fd1AccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                ToolTip.Tip="Floppy Disk Drive 2 Access">
-                        <TextBlock Text="FD2" VerticalAlignment="Center" FontSize="11" Opacity="0.75"/>
+                    <StackPanel x:Name="Fd2StatusPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                ToolTip.Tip="FD2: (Empty)">
+                        <local:MenuGlyphIcon x:Name="Fd2InsertedIcon" Data="{x:Static local:MenuIcons.Floppy}" Category="Expansion" Width="12" Height="12" Margin="0,0,4,0" IsVisible="False"/>
+                        <TextBlock x:Name="Fd2StatusLabel" Text="FD2" VerticalAlignment="Center" FontSize="11" Opacity="0.6"/>
                         <Ellipse x:Name="Fd2AccessLamp" Width="8" Height="8" VerticalAlignment="Center" Margin="5,0,0,0" Fill="#333333"/>
                     </StackPanel>
                 </StackPanel>
