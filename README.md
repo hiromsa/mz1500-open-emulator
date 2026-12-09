@@ -6,7 +6,7 @@ Sharp MZ-1500 のエミュレータを C# (.NET 9) + Avalonia で実装したオ
 
 - **CPU / タイミング**: Z80 (`Z80dotNet`) + スキャンライン粒度 (262 ライン × 228T) + ビデオバス調停ウェイト
 - **メモリ / 拡張ボード**:
-  - 64KB RAM / IPL ROM / EXT ROM / FONT ROM / テキスト・PCG VRAM / 銀行切替
+  - 64KB RAM / IPL ROM / EXT ROM / FONT ROM / テキスト・PCG VRAM / バンク切替
   - **MZ-1R12** (32KB CMOS RAM ボード、設定から有効化・クリア可)
   - **MZ-1R18** (64KB RAM ファイルボード)
 - **ビデオ / 画面エフェクト**:

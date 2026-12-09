@@ -45,13 +45,7 @@ Copy-Item (Join-Path $PSScriptRoot "release-readme.txt") (Join-Path $publishDir 
 # ROM イメージ置き場 (ユーザーがここへ IPL.ROM / FONT.ROM / EXT.ROM を入れる)
 $romDir = Join-Path $publishDir "rom"
 New-Item -ItemType Directory -Force -Path $romDir | Out-Null
-$romReadme = @(
-    "このフォルダに MZ-1500 実機から吸い出した ROM イメージを置いてください:"
-    "  IPL.ROM   (10,240 バイト)"
-    "  FONT.ROM  ( 4,096 バイト)"
-    "  EXT.ROM   ( 6,144 バイト)"
-)
-Set-Content -Path (Join-Path $romDir "README.txt") -Encoding UTF8 -Value $romReadme
+Copy-Item (Join-Path $PSScriptRoot "release-rom-readme.txt") (Join-Path $romDir "README.txt") -Force
 
 # 配布 zip を作成 (フォルダごと圧縮: 解凍すると Mz1500Emulator フォルダが現れる)
 # ※ Compress-Archive は大容量 publish で失敗することがあるため .NET API を直接使う
