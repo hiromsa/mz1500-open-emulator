@@ -12,10 +12,11 @@ namespace Mz1500.Core.Sound;
 /// </summary>
 public abstract class DcsgChipBase : ISoundChip
 {
-    // SN76489A(N) noise generator: 15-bit shift register in a 17-bit space.
+    // SN76489A(N) noise generator: 15-bit shift register (bits 16..2 in a 17-bit space),
+    // tapping bit 2 (mask 0x04) and bit 3 (mask 0x08) with feedback into bit 16 (0x10000).
     protected const uint NoiseFeedback = 0x10000;
-    protected const int NoiseDestinationTap = 4;
-    protected const int NoiseSourceTap = 8;
+    protected const int NoiseDestinationTap = 2;
+    protected const int NoiseSourceTap = 3;
 
     protected readonly ChannelState[] Channels = [new(), new(), new(), new()];
     protected readonly ushort[] Registers = new ushort[8];
@@ -84,12 +85,6 @@ public abstract class DcsgChipBase : ISoundChip
                 case 0 or 2 or 4: // tone frequency, high 6 bits
                     Registers[LatchIndex] = (ushort)((Registers[LatchIndex] & 0x0F) | ((value << 4) & 0x3F0));
                     UpdateTonePeriod(LatchIndex >> 1);
-                    if (LatchIndex == 4 && (Registers[6] & 3) == 3)
-                    {
-                        // Noise rate 3 follows the channel 2 tone period.
-                        Channels[3].Period = Channels[2].Period << 1;
-                    }
-
                     break;
             }
         }
@@ -183,6 +178,11 @@ public abstract class DcsgChipBase : ISoundChip
     {
         var period = Registers[channel * 2];
         Channels[channel].Period = period != 0 ? period : 0x400;
+        if (channel == 2 && (Registers[6] & 3) == 3)
+        {
+            // Noise rate 3 follows the channel 2 tone period.
+            Channels[3].Period = Channels[2].Period << 1;
+        }
     }
 
     protected void AdvanceNoise()

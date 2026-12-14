@@ -66,6 +66,85 @@ public class Sn76489AnTests
     }
 
     [Fact]
+    public void NoiseRate3_UpdatesWhenChannel2LowNibbleChanges()
+    {
+        psg.WriteData(0xC4); // latch ch2 tone, low nibble = 4
+        psg.WriteData(0x06); // high 6 bits -> divider = 100
+        psg.WriteData(0xE3); // noise: rate 3 (follows ch2), periodic mode
+
+        psg.WriteData(0xCA); // update ch2 low nibble only -> divider = 106
+        Assert.Equal(106, psg.GetTonePeriod(2));
+        Assert.Equal(106 << 1, psg.GetTonePeriod(3));
+    }
+
+    [Fact]
+    public void Mix_PeriodicNoiseRate3_Produces15StepFrequency()
+    {
+        psg.WriteData(0xC0); // ch2 divider low = 0
+        psg.WriteData(0x01); // ch2 divider = 16 -> shift rate = 3579545 / (32 * 16) ~= 6991.3 Hz
+        psg.WriteData(0xDF); // ch2 silent
+        psg.WriteData(0xE3); // noise: rate 3 (follows ch2), periodic mode
+        psg.WriteData(0xF0); // noise attenuation 0
+
+        // A 15-bit TI SN76489AN LFSR repeats every 15 shifts in periodic mode:
+        // 3579545 / (32 * 16 * 15) ~= 466.1 Hz.
+        var buffer = new int[SampleRate * 2];
+        psg.Mix(buffer, SampleRate);
+        var risingCrossings = 0;
+        for (var i = 1; i < SampleRate; i++)
+        {
+            if (buffer[2 * (i - 1)] < 0 && buffer[2 * i] >= 0)
+            {
+                risingCrossings++;
+            }
+        }
+
+        Assert.InRange(risingCrossings, 460, 472);
+    }
+
+    [Fact]
+    public void NoiseLfsr_Has15BitPeriodicAndMaximalWhitePeriods()
+    {
+        var probe = new NoiseProbeDcsg(ClockHz);
+        probe.Reset();
+        probe.Initialize(SampleRate);
+
+        probe.WriteData(0xE0); // periodic noise
+        var periodicStates = new Dictionary<uint, int>();
+        int periodicLength;
+        for (var step = 0; ; step++)
+        {
+            if (periodicStates.TryGetValue(probe.CurrentNoiseGenerator, out var firstStep))
+            {
+                periodicLength = step - firstStep;
+                break;
+            }
+
+            periodicStates[probe.CurrentNoiseGenerator] = step;
+            probe.StepNoise();
+        }
+
+        Assert.Equal(15, periodicLength);
+
+        probe.WriteData(0xE4); // white noise
+        var whiteStates = new Dictionary<uint, int>();
+        int whiteLength;
+        for (var step = 0; ; step++)
+        {
+            if (whiteStates.TryGetValue(probe.CurrentNoiseGenerator, out var firstStep))
+            {
+                whiteLength = step - firstStep;
+                break;
+            }
+
+            whiteStates[probe.CurrentNoiseGenerator] = step;
+            probe.StepNoise();
+        }
+
+        Assert.Equal(32767, whiteLength);
+    }
+
+    [Fact]
     public void Mix_WithAllChannelsSilent_ProducesSilence()
     {
         var buffer = new int[200];
@@ -125,5 +204,18 @@ public class Sn76489AnTests
         var buffer = new int[200];
         psg.Mix(buffer, 100);
         Assert.All(buffer, sample => Assert.Equal(0, sample));
+    }
+
+    private sealed class NoiseProbeDcsg(double clockHz) : DcsgChipBase(clockHz)
+    {
+        public override string Name => "NoiseProbe";
+
+        public uint CurrentNoiseGenerator => NoiseGenerator;
+
+        public void StepNoise() => AdvanceNoise();
+
+        public override void Mix(Span<int> buffer, int sampleCount)
+        {
+        }
     }
 }
